@@ -1,0 +1,46 @@
+{
+  "name": "kirthya",
+  "private": true,
+  "scripts": {
+    "dev": "turbo run dev",
+    "dev:web": "turbo run dev --filter=web",
+    "dev:api": "turbo run dev --filter=api",
+    "build": "turbo run build",
+    "build:web": "turbo run build --filter=web",
+    "build:api": "turbo run build --filter=api",
+    "build:db": "turbo run build --filter=@repo/db",
+    "start:web": "yarn workspace web start",
+    "start:api": "yarn workspace api start:prod",
+    "lint": "turbo run lint",
+    "lint:web": "turbo run lint --filter=web",
+    "lint:api": "turbo run lint --filter=api",
+    "format": "prettier --write \"**/*.{ts,tsx,md}\"",
+    "check-types": "turbo run check-types",
+    "test": "turbo run test",
+    "test:api": "turbo run test --filter=api",
+    "db:generate": "turbo run db:generate",
+    "db:migrate": "yarn workspace @repo/db db:migrate",
+    "db:deploy": "yarn workspace @repo/db db:deploy",
+    "db:studio": "yarn workspace @repo/db db:studio",
+    "db:reset": "yarn workspace @repo/db prisma migrate reset"
+  },
+  "devDependencies": {
+    "prettier": "3.9.6",
+    "turbo": "^2.11.10",
+    "typescript": "7.0.2"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "yarn",
+      "version": "4.18.1"
+    }
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "packageManager": "yarn@4.18.1"
+}
