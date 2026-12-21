@@ -1,0 +1,90 @@
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+  margin-bottom: 28px;
+}
+
+.kpi {
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.kpiLabel {
+  font-size: 13px;
+  color: #777;
+}
+
+.kpiValue {
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.kpiNote {
+  font-size: 12px;
+  color: #777;
+}
+
+.chart {
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.chart h2 {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+
+.bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  height: 160px;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.barCol {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  min-width: 0;
+}
+
+.bar {
+  width: 100%;
+  background: #1a1a1a;
+  border-radius: 2px 2px 0 0;
+}
+
+.axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #777;
+  margin-top: 6px;
+}
+
+.details {
+  margin-top: 12px;
+  font-size: 14px;
+}
+
+.changes {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+
+.changes code {
+  background: #f3f3f3;
+  padding: 1px 4px;
+  border-radius: 3px;
+}
