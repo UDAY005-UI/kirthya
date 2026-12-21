@@ -1,18 +1,16 @@
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+@import "tailwindcss";
+
+:root {
+  --background: #EBE9DF;
+  --foreground: #292929;
+
+  --page-gutter: clamp(24px, 6vw, 100px);
 }
 
 html,
 body {
-  max-width: 100vw;
+  max-width: 100%;
   overflow-x: hidden;
 }
 
@@ -21,30 +19,29 @@ body {
   background: var(--background);
 }
 
-* {
-  box-sizing: border-box;
-  padding: 0;
-  margin: 0;
-}
-
 a {
   color: inherit;
   text-decoration: none;
 }
 
-.imgDark {
-  display: none;
+.page-container {
+  width: calc(100% - (2 * var(--page-gutter)));
+  margin-inline: auto;
 }
 
-@media (prefers-color-scheme: dark) {
-  html {
-    color-scheme: dark;
-  }
-
-  .imgLight {
-    display: none;
-  }
-  .imgDark {
-    display: unset;
-  }
+.font-joan {
+    font-family: var(--font-joan), serif;
 }
+
+.font-yaldevi {
+    font-family: var(--font-yaldevi), sans-serif;
+}
+
+.font-linden {
+    font-family: var(--font-linden), serif;
+}
+
+@theme inline {
+    --font-yaldevi: var(--yaldevi-font);
+}
+
