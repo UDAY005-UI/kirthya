@@ -1,0 +1,160 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  max-width: 880px;
+}
+
+.section {
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.section h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.input {
+  padding: 8px 10px;
+  border: 1px solid #d4d4d4;
+  border-radius: 6px;
+  font: inherit;
+}
+
+.input:disabled {
+  background: #f5f5f5;
+  color: #999;
+}
+
+.check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+}
+
+.hint {
+  font-size: 12px;
+  color: #777;
+}
+
+.error {
+  font-size: 12px;
+  color: #c62828;
+}
+
+.formError {
+  padding: 12px 16px;
+  border-radius: 6px;
+  background: #fdecea;
+  color: #b71c1c;
+  margin: 0;
+}
+
+.matrix {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.matrix th,
+.matrix td {
+  padding: 8px 6px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid #eee;
+}
+
+.matrix input[type="text"],
+.matrix input[type="number"] {
+  width: 100%;
+  min-width: 80px;
+}
+
+.images {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.image {
+  width: 120px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.image img,
+.imageEmpty {
+  width: 120px;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: #eee;
+}
+
+.imageEmpty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 4px;
+  word-break: break-all;
+}
+
+.imageActions {
+  display: flex;
+  justify-content: space-between;
+}
+
+.small {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+}
+
+.small:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.footer {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.secondary {
+  padding: 10px 18px;
+  border-radius: 6px;
+  border: 1px solid #d4d4d4;
+  background: #fff;
+  cursor: pointer;
+}

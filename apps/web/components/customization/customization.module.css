@@ -1,0 +1,213 @@
+.disclosure {
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+  padding: 12px 16px;
+}
+
+.disclosure summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.input {
+  padding: 9px 10px;
+  border: 1px solid #d4d4d4;
+  border-radius: 6px;
+  font: inherit;
+}
+
+.hint {
+  font-size: 12px;
+  color: #777;
+}
+
+.error {
+  padding: 10px 14px;
+  border-radius: 6px;
+  background: #fdecea;
+  color: #b71c1c;
+  margin: 0;
+  font-size: 14px;
+}
+
+.success {
+  padding: 10px 14px;
+  border-radius: 6px;
+  background: #e7f6ec;
+  color: #14532d;
+  margin: 0;
+  font-size: 14px;
+}
+
+.thumbs {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.thumb {
+  width: 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.thumb img,
+.thumbEmpty {
+  width: 80px;
+  height: 80px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: #eee;
+}
+
+.thumbEmpty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  word-break: break-all;
+  font-size: 10px;
+  padding: 2px;
+}
+
+.linkButton {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+  color: #1a1a1a;
+  text-decoration: underline;
+}
+
+.button {
+  padding: 10px 18px;
+  border-radius: 6px;
+  border: 0;
+  background: #1a1a1a;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  text-decoration: none;
+  display: inline-block;
+}
+
+.button:disabled {
+  background: #bbb;
+  cursor: default;
+}
+
+.list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.card {
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cardHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cardHeader a {
+  font-weight: 600;
+}
+
+.pill {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  background: #f1f1f1;
+  color: #555;
+}
+
+.pillPending {
+  background: #fff4d6;
+  color: #8a6100;
+}
+
+.pillApproved {
+  background: #e7f6ec;
+  color: #1a7f37;
+}
+
+.pillRejected {
+  background: #fdecea;
+  color: #b71c1c;
+}
+
+.notes {
+  white-space: pre-line;
+  margin: 0;
+}
+
+.muted {
+  color: #777;
+  font-size: 14px;
+  margin: 0;
+}
+
+.quote {
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: #e7f6ec;
+  color: #14532d;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.addRow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.pager {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  align-items: center;
+  margin-top: 20px;
+}
+
+.empty {
+  padding: 48px 0;
+  text-align: center;
+  color: #777;
+}
