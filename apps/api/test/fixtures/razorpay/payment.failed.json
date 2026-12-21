@@ -1,0 +1,38 @@
+{
+  "entity": "event",
+  "account_id": "acc_RecordedTest01",
+  "event": "payment.failed",
+  "contains": ["payment"],
+  "payload": {
+    "payment": {
+      "entity": {
+        "id": "pay_RecordedFail0001",
+        "entity": "payment",
+        "amount": 100000,
+        "currency": "INR",
+        "status": "failed",
+        "order_id": "order_RecordedOrder01",
+        "invoice_id": null,
+        "international": false,
+        "method": "upi",
+        "amount_refunded": 0,
+        "refund_status": null,
+        "captured": false,
+        "description": "Kirthya order",
+        "card_id": null,
+        "bank": null,
+        "wallet": null,
+        "vpa": "failure@razorpay",
+        "email": "customer@example.com",
+        "contact": "+919876543210",
+        "notes": { "orderId": "recorded" },
+        "fee": null,
+        "tax": null,
+        "error_code": "BAD_REQUEST_ERROR",
+        "error_description": "Payment failed because the customer declined it",
+        "created_at": 1765499995
+      }
+    }
+  },
+  "created_at": 1765499996
+}

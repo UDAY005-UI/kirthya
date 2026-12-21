@@ -1,0 +1,15 @@
+{
+  "awb": "AWB-FIXTURE-0001",
+  "courier_name": "Delhivery",
+  "current_status": "DELIVERED",
+  "current_status_id": 7,
+  "shipment_status": "DELIVERED",
+  "shipment_status_id": 7,
+  "current_timestamp": "14 12 2026 13:20:00",
+  "order_id": "KRT-261212-ABC234",
+  "sr_order_id": 123456789,
+  "etd": "2026-12-14 18:00:00",
+  "scans": [],
+  "is_return": 0,
+  "channel_id": 987654
+}

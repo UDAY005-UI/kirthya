@@ -1,0 +1,26 @@
+{
+  "entity": "event",
+  "account_id": "acc_RecordedTest01",
+  "event": "refund.processed",
+  "contains": ["refund", "payment"],
+  "payload": {
+    "refund": {
+      "entity": {
+        "id": "rfnd_RecordedRefund01",
+        "entity": "refund",
+        "amount": 40000,
+        "currency": "INR",
+        "payment_id": "pay_RecordedCapt0001",
+        "notes": {},
+        "receipt": null,
+        "acquirer_data": { "rrn": "123456789012" },
+        "created_at": 1765600000,
+        "batch_id": null,
+        "status": "processed",
+        "speed_processed": "normal",
+        "speed_requested": "normal"
+      }
+    }
+  },
+  "created_at": 1765600001
+}
