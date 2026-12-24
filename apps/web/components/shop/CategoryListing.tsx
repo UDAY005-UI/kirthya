@@ -1,4 +1,6 @@
 import { SIZES } from "@repo/shared";
+import { MotionConfig } from "framer-motion";
+import * as motion from "framer-motion/client";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -6,45 +8,101 @@ import { ApiError, apiFetch } from "../../lib/api-client";
 import { SITE_URL, STORE_NAME } from "../../lib/site";
 import type { StoreProduct } from "../../lib/store-types";
 import type { CategoryNode, Paginated } from "../../lib/types";
-import ProductCard from "./ProductCard";
 import Navbar from "../layout/Navbar";
+import ProductCard from "./ProductCard";
 
 export type ListingSearchParams = { sub?: string; sort?: string; size?: string; min?: string; max?: string; page?: string };
 
 const SORTS = [
-  ["newest", "Newest"],
-  ["price_asc", "Price: low to high"],
-  ["price_desc", "Price: high to low"],
-] as const;
+  { value: "newest", label: "Newest" },
+  { value: "price_asc", label: "Price: low to high" },
+  { value: "price_desc", label: "Price: high to low" },
+];
+const SIZE_OPTIONS = [
+  { value: "", label: "All sizes" },
+  ...SIZES.map((s) => ({ value: s, label: s === "FREE_SIZE" ? "Free size" : s })),
+];
 const PAGE_SIZE = 12;
 
-const pageCls = "mx-auto w-full max-w-7xl px-4 pb-8 pt-36 sm:px-6 lg:px-8";
-const mutedCls = "text-sm text-neutral-500";
-const inputCls =
-  "h-11 rounded-lg border border-black/10 bg-white/40 px-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-black focus:outline-none";
-const selectCls = `${inputCls} appearance-none bg-no-repeat pr-10`;
-const selectStyle = {
-  backgroundImage:
-    "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%23171717' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E\")",
-  backgroundPosition: "right 14px center",
-  backgroundSize: "12px 8px",
-} as const;
+const pageCls = "mx-auto w-full max-w-7xl px-4 pb-8 pt-36 font-[family-name:var(--yaldevi-font)] font-light text-black sm:px-6 lg:px-8";
+const priceCls =
+  "h-[42px] w-full rounded-lg border border-black/10 bg-white px-4 text-base placeholder:text-black/50 focus:border-black focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";
 
-const loadTree = (): Promise<CategoryNode[]> => apiFetch<CategoryNode[]>("/categories", { revalidate: 3600 });
+const fade = (delay = 0) => ({
+  initial: { opacity: 0, y: 16 },
+  animate: { opacity: 1, y: 0 },
+  transition: { duration: 0.618, delay },
+});
+const press = { whileHover: { y: -2 }, whileTap: { scale: 0.96 } };
+
+const loadTree = () => apiFetch<CategoryNode[]>("/categories", { revalidate: 3600 });
+
+const toPaise = (value?: string) => {
+  const rupees = Number(value);
+  return value && Number.isFinite(rupees) && rupees >= 0 ? Math.round(rupees * 100) : undefined;
+};
+
+function Chip({ href, active, label }: { href: string; active: boolean; label: string }) {
+  const tone = active ? "bg-black font-semibold !text-white border-black" : "bg-white text-black border-black/10";
+
+  return (
+    <motion.div className="shrink-0" {...press}>
+      <Link href={href} className={`block whitespace-nowrap rounded-full border px-4 py-1.5 text-sm transition-colors sm:px-5 sm:py-2 ${tone}`}>
+        {label}
+      </Link>
+    </motion.div>
+  );
+}
+
+type DropdownOption = { href: string; label: string; active: boolean };
+
+// Native <details> keeps this a server component, so no client file is needed
+function Dropdown({ label, options }: { label: string; options: DropdownOption[] }) {
+  const current = options.find((o) => o.active)?.label ?? label;
+
+  return (
+    <details name="filter" className="group relative">
+      <summary aria-label={`${label}: ${current}`} className="flex h-[42px] cursor-pointer list-none items-center justify-between gap-[10px] rounded-lg border border-black/10 bg-white px-4 text-base focus:outline-none focus-visible:border-black [&::-webkit-details-marker]:hidden">
+        <span className="truncate">{current}</span>
+        <svg className="h-2 w-3 shrink-0 transition-transform group-open:rotate-180" viewBox="0 0 12 8" fill="none" aria-hidden="true">
+          <path d="M1 1.5L6 6.5L11 1.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </summary>
+      <ul className="absolute left-0 top-full z-30 mt-1 max-h-64 w-full list-none overflow-y-auto rounded-lg border border-black/10 bg-white p-1 shadow-lg">
+        {options.map((option) => (
+          <li key={option.label}>
+            <Link href={option.href} scroll={false} aria-current={option.active ? "true" : undefined} className={`block rounded-md px-3 py-2 ${option.active ? "bg-black font-semibold !text-white" : "text-black hover:bg-black/5"}`}>
+              {option.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+function PageLink({ href, disabled, label }: { href: string; disabled: boolean; label: string }) {
+  if (disabled) return <span className="text-black/30">{label}</span>;
+
+  return (
+    <Link href={href} className="text-black underline-offset-4 hover:underline">
+      {label}
+    </Link>
+  );
+}
 
 export async function categoryMetadata(slug: string): Promise<Metadata> {
-  try {
-    const category = (await loadTree()).find((c) => c.slug === slug);
-    if (category) {
-      return {
-        title: `${category.name} · ${STORE_NAME}`,
-        description: `Shop ${category.name} at ${STORE_NAME}.`,
-        alternates: { canonical: `${SITE_URL}/${slug}` },
-      };
-    }
-  } catch {
-  }
-  return { title: STORE_NAME };
+  const category = await loadTree()
+    .then((tree) => tree.find((c) => c.slug === slug))
+    .catch(() => undefined);
+
+  if (!category) return { title: STORE_NAME };
+
+  return {
+    title: `${category.name} · ${STORE_NAME}`,
+    description: `Shop ${category.name} at ${STORE_NAME}.`,
+    alternates: { canonical: `${SITE_URL}/${slug}` },
+  };
 }
 
 export default async function CategoryListing({ slug, searchParams: sp }: { slug: string; searchParams: ListingSearchParams }) {
@@ -54,9 +112,7 @@ export default async function CategoryListing({ slug, searchParams: sp }: { slug
   } catch (err) {
     return (
       <main className={pageCls}>
-        <p role="alert" className="text-red-600">
-          {err instanceof ApiError ? err.message : "We could not load this page. Please try again."}
-        </p>
+        <p role="alert">{err instanceof ApiError ? err.message : "We could not load this page. Please try again."}</p>
       </main>
     );
   }
@@ -64,31 +120,28 @@ export default async function CategoryListing({ slug, searchParams: sp }: { slug
   const category = tree.find((c) => c.slug === slug);
   if (!category) notFound();
 
-  const path = `/${slug}`;
   const sub = category.children.find((c) => c.slug === sp.sub);
-  const sort = SORTS.some(([v]) => v === sp.sort) ? (sp.sort as (typeof SORTS)[number][0]) : "newest";
-  const size = (SIZES as readonly string[]).includes(sp.size ?? "") ? sp.size : undefined;
+  const sort = SORTS.find((s) => s.value === sp.sort)?.value ?? "newest";
+  const size = SIZES.find((s) => s === sp.size);
   const page = Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1);
-  const toPaise = (v?: string): number | undefined => {
-    const n = Number(v);
-    return v !== undefined && v !== "" && Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : undefined;
-  };
+
   let minPrice = toPaise(sp.min);
   let maxPrice = toPaise(sp.max);
-  if (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice) [minPrice, maxPrice] = [maxPrice, minPrice];
+  if (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice) {
+    [minPrice, maxPrice] = [maxPrice, minPrice];
+  }
 
-  type State = { sub?: string; sort: string; size?: string; min?: string; max?: string; page: number };
-  function href(next: Partial<State>): string {
-    const merged: State = { sub: sub?.slug, sort, size, min: sp.min, max: sp.max, page: 1, ...next };
+  function href(next: { sub?: string; sort?: string; size?: string; min?: string; max?: string; page?: number } = {}) {
+    const merged = { sub: sub?.slug, sort, size, min: sp.min, max: sp.max, page: 1, ...next };
     const params = new URLSearchParams();
-    if (merged.sub) params.set("sub", merged.sub);
-    if (merged.sort !== "newest") params.set("sort", merged.sort);
-    if (merged.size) params.set("size", merged.size);
-    if (merged.min) params.set("min", merged.min);
-    if (merged.max) params.set("max", merged.max);
-    if (merged.page > 1) params.set("page", String(merged.page));
-    const qs = params.toString();
-    return `${path}${qs ? `?${qs}` : ""}`;
+
+    for (const [key, value] of Object.entries(merged)) {
+      const isDefault = (key === "sort" && value === "newest") || (key === "page" && value === 1);
+      if (value && !isDefault) params.set(key, String(value));
+    }
+
+    const query = params.toString();
+    return query ? `/${slug}?${query}` : `/${slug}`;
   }
 
   let products: Paginated<StoreProduct> | null = null;
@@ -103,104 +156,91 @@ export default async function CategoryListing({ slug, searchParams: sp }: { slug
   }
 
   const filtered = Boolean(size) || minPrice !== undefined || maxPrice !== undefined || sort !== "newest";
-
-  const chipCls = (active: boolean) =>
-    `shrink-0 whitespace-nowrap rounded-full border px-4 py-2 text-sm transition-colors ${
-      active ? "border-black bg-black !text-white" : "border-black/10 bg-white/40 text-neutral-900 hover:border-black/40"
-    }`;
+  const title = sub?.name ?? category.name;
+  const formKey = href({ page });
 
   return (
     <main className={pageCls}>
-      <Navbar theme="dark"/>
-      <h1 className="text-3xl font-normal text-neutral-900 sm:text-4xl">{sub ? sub.name : category.name}</h1>
-      {products && <p className={`${mutedCls} mt-1`}>{products.total} product(s)</p>}
+      <Navbar theme="dark" />
 
-      {category.children.length > 0 && (
-        <div className="-mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
-          <Link href={href({ sub: undefined })} className={chipCls(!sub)}>
-            All {category.name}
-          </Link>
-          {category.children.map((child) => (
-            <Link key={child.id} href={href({ sub: child.slug })} className={chipCls(sub?.id === child.id)}>
-              {child.name}
-            </Link>
-          ))}
-        </div>
-      )}
+      <MotionConfig reducedMotion="user">
+        <motion.div key={title} className="flex flex-col gap-[10px]" {...fade()}>
+          <h1 className="break-words font-linden text-[1.618rem] font-normal leading-tight sm:text-[2.058rem] lg:text-[2.618rem]">{title}</h1>
+          {products && <p className="text-base lg:text-[1.272rem]">{products.total} product(s)</p>}
+        </motion.div>
 
-      <form method="get" action={path} className="mt-5 grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
-        {sub && <input type="hidden" name="sub" value={sub.slug} />}
-        <select name="sort" defaultValue={sort} style={selectStyle} className={`${selectCls} col-span-2 sm:col-span-1`} aria-label="Sort by">
-          {SORTS.map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-        <select name="size" defaultValue={size ?? ""} style={selectStyle} className={`${selectCls} col-span-2 sm:col-span-1`} aria-label="Size">
-          <option value="">All sizes</option>
-          {SIZES.map((s) => (
-            <option key={s} value={s}>
-              {s === "FREE_SIZE" ? "Free size" : s}
-            </option>
-          ))}
-        </select>
-        <input type="number" name="min" min={0} defaultValue={sp.min ?? ""} placeholder="Min ₹" className={`${inputCls} w-full sm:w-28`} aria-label="Minimum price in rupees" />
-        <input type="number" name="max" min={0} defaultValue={sp.max ?? ""} placeholder="Max ₹" className={`${inputCls} w-full sm:w-28`} aria-label="Maximum price in rupees" />
-        <button type="submit" className="col-span-2 h-11 rounded-lg bg-black px-6 text-sm font-medium text-white sm:col-span-1">
-          Apply
-        </button>
-        {filtered && (
-          <Link href={href({ sort: "newest", size: undefined, min: undefined, max: undefined })} className="text-sm underline">
-            Clear
-          </Link>
+        {category.children.length > 0 && (
+          <motion.div className="mt-[26px] flex flex-wrap gap-[10px]" {...fade(0.1)}>
+            <Chip href={href({ sub: undefined })} active={!sub} label={`All ${category.name}`} />
+            {category.children.map((child) => (
+              <Chip key={child.id} href={href({ sub: child.slug })} active={sub?.id === child.id} label={child.name} />
+            ))}
+          </motion.div>
         )}
-      </form>
 
-      {error && (
-        <p role="alert" className="mt-6 text-red-600">
-          {error}
-        </p>
-      )}
+        {/* relative z-20 keeps the open dropdown above the animated product cards */}
+        <motion.div className="relative z-20 mt-[42px]" {...fade(0.2)}>
+          <form key={formKey} method="get" action={`/${slug}`} className="grid grid-cols-2 items-center gap-[16px] md:flex md:flex-wrap">
+            {sub && <input type="hidden" name="sub" value={sub.slug} />}
+            {sort !== "newest" && <input type="hidden" name="sort" value={sort} />}
+            {size && <input type="hidden" name="size" value={size} />}
 
-      {products && products.items.length === 0 && !error && <p className="mt-10 text-center text-neutral-500">No products match these filters.</p>}
+            <div className="col-span-2 md:w-[220px]">
+              <Dropdown label="Sort by" options={SORTS.map((s) => ({ label: s.label, active: s.value === sort, href: href({ sort: s.value }) }))} />
+            </div>
+            <div className="col-span-2 md:w-[178px]">
+              <Dropdown label="Size" options={SIZE_OPTIONS.map((s) => ({ label: s.label, active: s.value === (size ?? ""), href: href({ size: s.value }) }))} />
+            </div>
 
-      {products && products.items.length > 0 && (
-        <ul
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 220px), 1fr))",
-            gap: "20px",
-            listStyle: "none",
-            margin: "32px 0 0",
-            padding: 0,
-          }}
-        >
-          {products.items.map((p) => (
-            <li key={p.id} style={{ minWidth: 0, display: "block" }}>
-              <ProductCard product={p} />
-            </li>
-          ))}
-        </ul>
-      )}
+            <input type="number" name="min" min={0} defaultValue={sp.min} placeholder="Min ₹" aria-label="Minimum price in rupees" className={`${priceCls} md:w-[110px]`} />
+            <input type="number" name="max" min={0} defaultValue={sp.max} placeholder="Max ₹" aria-label="Maximum price in rupees" className={`${priceCls} md:w-[110px]`} />
 
-      {products && products.totalPages > 1 && (
-        <div className="mt-10 flex items-center justify-center gap-6 text-sm">
-          {products.page > 1 ? (
-            <Link href={href({ page: products.page - 1 })}>← Previous</Link>
-          ) : (
-            <span className={mutedCls}>← Previous</span>
-          )}
-          <span className={mutedCls}>
-            Page {products.page} of {products.totalPages}
-          </span>
-          {products.page < products.totalPages ? (
-            <Link href={href({ page: products.page + 1 })}>Next →</Link>
-          ) : (
-            <span className={mutedCls}>Next →</span>
-          )}
-        </div>
-      )}
+            <motion.div className="col-span-2" {...press}>
+              <button type="submit" className="h-[42px] w-full rounded-lg bg-black px-[42px] text-base font-semibold text-white transition-colors hover:bg-black/80">
+                Apply
+              </button>
+            </motion.div>
+
+            {filtered && (
+              <Link href={href({ sort: "newest", size: undefined, min: undefined, max: undefined })} className="col-span-2 text-center text-base font-semibold underline underline-offset-4">
+                Clear
+              </Link>
+            )}
+          </form>
+        </motion.div>
+
+        {error && (
+          <p role="alert" className="mt-[26px] text-base font-semibold">
+            {error}
+          </p>
+        )}
+
+        {products?.items.length === 0 && (
+          <motion.p className="mt-[68px] text-center text-base text-black/60 lg:text-[1.272rem]" {...fade(0.3)}>
+            No products match these filters.
+          </motion.p>
+        )}
+
+        {products && products.items.length > 0 && (
+          <ul key={formKey} className="mt-[42px] grid list-none grid-cols-2 gap-[10px] p-0 md:grid-cols-3 md:gap-[26px] xl:grid-cols-4">
+            {products.items.map((product, index) => (
+              <motion.li key={product.id} className="min-w-0" {...fade()} transition={{ duration: 0.42, delay: index * 0.06 }} whileHover={{ y: -6 }}>
+                <ProductCard product={product} />
+              </motion.li>
+            ))}
+          </ul>
+        )}
+
+        {products && products.totalPages > 1 && (
+          <div className="mt-[68px] flex flex-wrap items-center justify-center gap-[26px] text-base">
+            <PageLink href={href({ page: products.page - 1 })} disabled={products.page <= 1} label="← Previous" />
+            <span className="font-semibold">
+              Page {products.page} of {products.totalPages}
+            </span>
+            <PageLink href={href({ page: products.page + 1 })} disabled={products.page >= products.totalPages} label="Next →" />
+          </div>
+        )}
+      </MotionConfig>
     </main>
   );
 }

@@ -1,10 +1,11 @@
+import { MotionConfig } from "framer-motion";
+import * as motion from "framer-motion/client";
 import Link from "next/link";
 import ArchiveButton from "../../../components/admin/ArchiveButton";
 import { ApiError } from "../../../lib/api-client";
 import { serverApi } from "../../../lib/api-server";
 import { cloudinaryThumb, formatInr } from "../../../lib/format";
 import type { AdminProduct, CategoryNode, Paginated } from "../../../lib/types";
-import styles from "../admin.module.css";
 
 const STATUSES = ["all", "active", "inactive", "archived"] as const;
 const SORTS = [
@@ -14,6 +15,35 @@ const SORTS = [
 ] as const;
 const SORT_VALUES = SORTS.map(([value]) => value);
 const PAGE_SIZE = 20;
+
+const titleCls = "font-[family-name:var(--font-joan)] text-[1.618rem] font-normal leading-tight sm:text-[2.058rem] lg:text-[2.618rem]";
+const cardCls = "rounded-2xl border border-black/10 bg-white";
+const cellCls = "px-4 py-3";
+const pillCls = "rounded-full px-[26px] py-2 text-sm font-semibold";
+const inputCls = "rounded-full border border-black/10 bg-white px-4 py-2 text-base";
+const linkCls = "text-base font-semibold underline underline-offset-4";
+const selectCls = `${inputCls} w-full appearance-none pr-12`;
+const badgeCls = "inline-block rounded-full border px-3 py-1 text-sm";
+
+function chipCls(active: boolean) {
+  return `rounded-full px-[26px] py-2 text-sm ${active ? "bg-black font-semibold !text-white" : "bg-white font-light text-black"}`;
+}
+
+function Chevron() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2">
+      <path d="M5 8l5 5 5-5" />
+    </svg>
+  );
+}
+
+function fade(delay: number) {
+  return {
+    initial: { opacity: 0, y: 16 },
+    animate: { opacity: 1, y: 0 },
+    transition: { duration: 0.618, delay: delay },
+  };
+}
 
 type SearchParams = { category?: string; q?: string; status?: string; sort?: string; page?: string };
 
@@ -68,152 +98,165 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
   const filtered = Boolean(q) || status !== "all" || sort !== "newest";
 
   return (
-    <>
-      <div className={styles.header}>
-        <div>
-          <h1 className={styles.title}>Products</h1>
-          {products && <span className={styles.muted}>{products.total} product(s)</span>}
-        </div>
-        <Link href="/admin/products/new" className={styles.primaryButton}>
-          Add product
-        </Link>
-      </div>
-
-      <div className={styles.chips}>
-        <Link href={href({ category: undefined })} className={`${styles.chip} ${!category ? styles.chipActive : ""}`}>
-          All
-        </Link>
-        {categories.map((c) => (
-          <Link
-            key={c.id}
-            href={href({ category: c.slug })}
-            className={`${styles.chip} ${parent?.slug === c.slug ? styles.chipActive : ""}`}
-          >
-            {c.name}
+    <div className="w-full font-[family-name:var(--yaldevi-font)] font-light text-black">
+      <MotionConfig reducedMotion="user">
+        <motion.div className="flex flex-wrap items-end justify-between gap-[16px]" {...fade(0)}>
+          <div>
+            <h1 className={titleCls}>Products</h1>
+            {products && <p className="mt-[10px] text-base text-black/60">{products.total} product(s)</p>}
+          </div>
+          <Link href="/admin/products/new" className={`${pillCls} bg-black !text-white`}>
+            Add product
           </Link>
-        ))}
-      </div>
+        </motion.div>
 
-      {parent && parent.children.length > 0 && (
-        <div className={styles.chips}>
-          <Link href={href({ category: parent.slug })} className={`${styles.chip} ${category === parent.slug ? styles.chipActive : ""}`}>
-            All {parent.name}
+        <div className="mt-[26px] flex flex-wrap gap-[10px]">
+          <Link href={href({ category: undefined })} className={chipCls(!category)}>
+            All
           </Link>
-          {parent.children.map((child) => (
-            <Link
-              key={child.id}
-              href={href({ category: child.slug })}
-              className={`${styles.chip} ${category === child.slug ? styles.chipActive : ""}`}
-            >
-              {child.name}
+          {categories.map((c) => (
+            <Link key={c.id} href={href({ category: c.slug })} className={chipCls(parent?.slug === c.slug)}>
+              {c.name}
             </Link>
           ))}
         </div>
-      )}
 
-      <form method="get" action="/admin/products" className={styles.filterBar}>
-        {category && <input type="hidden" name="category" value={category} />}
-        <input type="search" name="q" defaultValue={q ?? ""} placeholder="Search by name" className={styles.input} />
-        <select name="status" defaultValue={status} className={styles.input} aria-label="Status">
-          <option value="all">All statuses</option>
-          <option value="active">Active</option>
-          <option value="inactive">Inactive</option>
-          <option value="archived">Archived</option>
-        </select>
-        <select name="sort" defaultValue={sort} className={styles.input} aria-label="Sort">
-          {SORTS.map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-        <button type="submit" className={styles.primaryButton}>
-          Apply
-        </button>
-        {filtered && (
-          <Link href={href({ q: undefined, status: "all", sort: "newest" })} className={styles.muted}>
-            Clear
-          </Link>
+        {parent && parent.children.length > 0 && (
+          <div className="mt-[10px] flex flex-wrap gap-[10px]">
+            <Link href={href({ category: parent.slug })} className={chipCls(category === parent.slug)}>
+              All {parent.name}
+            </Link>
+            {parent.children.map((child) => (
+              <Link key={child.id} href={href({ category: child.slug })} className={chipCls(category === child.slug)}>
+                {child.name}
+              </Link>
+            ))}
+          </div>
         )}
-      </form>
 
-      {error && (
-        <p role="alert" className={styles.error}>
-          {error}
-        </p>
-      )}
+        {error && (
+          <p role="alert" className="mt-[26px] rounded-lg bg-red-100 px-4 py-3 text-base text-red-800">
+            {error}
+          </p>
+        )}
 
-      {products && products.items.length === 0 && !error && (
-        <p className={styles.empty}>No products match these filters.</p>
-      )}
+        <motion.section aria-label="Product list" className={`${cardCls} mt-[42px] p-[26px]`} {...fade(0.1)}>
+          <form key={`${q}-${status}-${sort}`} method="get" action="/admin/products" className="flex flex-wrap items-center gap-[10px]">
+            {category && <input type="hidden" name="category" value={category} />}
+            <input type="search" name="q" defaultValue={q ?? ""} placeholder="Search by name" aria-label="Search by name" className={`${inputCls} min-w-0 flex-1 basis-60`} />
+            <span className="relative inline-flex">
+              <select name="status" defaultValue={status} className={selectCls} aria-label="Status">
+                <option value="all">All statuses</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+                <option value="archived">Archived</option>
+              </select>
+              <Chevron />
+            </span>
+            <span className="relative inline-flex">
+              <select name="sort" defaultValue={sort} className={selectCls} aria-label="Sort">
+                {SORTS.map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              <Chevron />
+            </span>
+            <button type="submit" className={`${pillCls} bg-black text-white`}>
+              Apply
+            </button>
+            {filtered && (
+              <Link href={href({ q: undefined, status: "all", sort: "newest" })} className={linkCls}>
+                Clear
+              </Link>
+            )}
+          </form>
 
-      {products && products.items.length > 0 && (
-        <div className={styles.tableWrap}>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th />
-                <th>Name</th>
-                <th>Category</th>
-                <th>Base price</th>
-                <th>Stock</th>
-                <th>Status</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {products.items.map((p) => {
-                const thumb = p.images[0] ? cloudinaryThumb(p.images[0].publicId) : null;
-                const stock = totalStock(p);
-                const archived = p.isArchived;
-                return (
-                  <tr key={p.id}>
-                    <td>
-                      {thumb ? (
-                        <img src={thumb} alt={p.images[0]?.alt ?? p.name} className={styles.thumb} width={48} height={48} />
-                      ) : (
-                        <div className={styles.thumbEmpty} />
-                      )}
-                    </td>
-                    <td>
-                      <Link href={`/admin/products/${p.id}`}>{p.name}</Link>
-                      {p.fulfillmentType === "MADE_TO_ORDER" && <div className={styles.muted}>Made to order</div>}
-                    </td>
-                    <td>{p.category.name}</td>
-                    <td>{formatInr(p.basePrice)}</td>
-                    <td className={stock === 0 ? styles.lowStock : undefined}>{stock === 0 ? "Out of stock" : stock}</td>
-                    <td>
-                      <span className={`${styles.badge} ${archived ? styles.badgeArchived : !p.isActive ? styles.badgeInactive : ""}`}>
-                        {archived ? "Archived" : p.isActive ? "Active" : "Inactive"}
-                      </span>
-                    </td>
-                    <td>
-                      <div className={styles.actions}>
-                        <Link href={`/admin/products/${p.id}`}>Edit</Link>
-                        {!archived && <ArchiveButton id={p.id} name={p.name} />}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {products && products.totalPages > 1 && (
-        <div className={styles.pager}>
-          {products.page > 1 ? <Link href={href({ page: products.page - 1 })}>← Previous</Link> : <span className={styles.muted}>← Previous</span>}
-          <span className={styles.muted}>
-            Page {products.page} of {products.totalPages}
-          </span>
-          {products.page < products.totalPages ? (
-            <Link href={href({ page: products.page + 1 })}>Next →</Link>
-          ) : (
-            <span className={styles.muted}>Next →</span>
+          {products && products.items.length === 0 && (
+            <p className="mt-[26px] text-base text-black/60">No products match these filters.</p>
           )}
-        </div>
-      )}
-    </>
+
+          {products && products.items.length > 0 && (
+            <div className="mt-[26px] overflow-x-auto">
+              <table className="w-full min-w-[720px] text-left text-base">
+                <thead>
+                  <tr className="border-b border-black/10">
+                    <th className={cellCls}><span className="sr-only">Image</span></th>
+                    <th className={cellCls}>Name</th>
+                    <th className={cellCls}>Category</th>
+                    <th className={cellCls}>Base price</th>
+                    <th className={cellCls}>Stock</th>
+                    <th className={cellCls}>Status</th>
+                    <th className={cellCls}><span className="sr-only">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {products.items.map((p) => {
+                    const thumb = p.images[0] ? cloudinaryThumb(p.images[0].publicId) : null;
+                    const stock = totalStock(p);
+                    const archived = p.isArchived;
+                    const badgeTone = archived
+                      ? "border-transparent bg-black/5 text-black/60"
+                      : p.isActive
+                        ? "border-black bg-black text-white"
+                        : "border-black/20 text-black/60";
+                    return (
+                      <tr key={p.id} className="border-b border-black/5">
+                        <td className={cellCls}>
+                          {thumb ? (
+                            <img src={thumb} alt={p.images[0]?.alt ?? p.name} className="h-12 w-12 max-w-none rounded-lg object-cover" width={48} height={48} />
+                          ) : (
+                            <div className="h-12 w-12 rounded-lg bg-black/5" />
+                          )}
+                        </td>
+                        <td className={cellCls}>
+                          <Link href={`/admin/products/${p.id}`} className="font-medium hover:underline">
+                            {p.name}
+                          </Link>
+                          {p.fulfillmentType === "MADE_TO_ORDER" && <div className="text-sm text-black/60">Made to order</div>}
+                        </td>
+                        <td className={cellCls}>{p.category.name}</td>
+                        <td className={cellCls}>{formatInr(p.basePrice)}</td>
+                        <td className={`${cellCls} ${stock === 0 ? "text-red-800" : ""}`}>{stock === 0 ? "Out of stock" : stock}</td>
+                        <td className={cellCls}>
+                          <span className={`${badgeCls} ${badgeTone}`}>{archived ? "Archived" : p.isActive ? "Active" : "Inactive"}</span>
+                        </td>
+                        <td className={cellCls}>
+                          <div className="flex items-center justify-end gap-[16px]">
+                            <Link href={`/admin/products/${p.id}`} className={linkCls}>
+                              Edit
+                            </Link>
+                            {!archived && <ArchiveButton id={p.id} name={p.name} />}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {products && products.totalPages > 1 && (
+            <div className="mt-[26px] flex flex-wrap items-center justify-between gap-[16px]">
+              {products.page > 1 ? (
+                <Link href={href({ page: products.page - 1 })} className={linkCls}>← Previous</Link>
+              ) : (
+                <span className="text-base text-black/60">← Previous</span>
+              )}
+              <span className="text-sm text-black/60">
+                Page {products.page} of {products.totalPages}
+              </span>
+              {products.page < products.totalPages ? (
+                <Link href={href({ page: products.page + 1 })} className={linkCls}>Next →</Link>
+              ) : (
+                <span className="text-base text-black/60">Next →</span>
+              )}
+            </div>
+          )}
+        </motion.section>
+      </MotionConfig>
+    </div>
   );
 }
