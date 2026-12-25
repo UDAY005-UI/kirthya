@@ -72,14 +72,10 @@ export function toOrderResponse(o: OrderRow): OrderResponse {
       unitPrice: i.unitPrice,
       lineTotal: i.lineTotal,
       fulfillmentType: i.fulfillmentType,
-      isReturnable: i.isReturnable,
-      isReplaceable: i.isReplaceable,
-      returnWindowDays: i.returnWindowDays,
       customizationId: i.customizationId,
     })),
     shipments: o.shipments.map((s) => ({
       id: s.id,
-      isReturn: s.isReturn,
       status: s.status,
       awb: s.awb,
       courier: s.courier,
@@ -141,10 +137,7 @@ export class OrdersService {
           customizationFee: customized ? line.unitPrice - product.basePrice - variant.priceDelta : 0,
           lineTotal: line.lineTotal,
           hsnCode: product.hsnCode,
-          fulfillmentType: product.fulfillmentType,
-          isReturnable: product.isReturnable && !customized,
-          isReplaceable: product.isReplaceable && !customized,
-          returnWindowDays: customized ? 0 : product.returnWindowDays,
+          fulfillmentType: customized ? "MADE_TO_ORDER" : product.fulfillmentType,
         };
       });
 

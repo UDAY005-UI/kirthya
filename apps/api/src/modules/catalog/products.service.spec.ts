@@ -44,7 +44,7 @@ function setup() {
 describe("ProductsService", () => {
   it("saves price delta and flags and returns them", async () => {
     const { service, tx, audit, cache } = setup();
-    const flags = { isCustomizable: true, customizationFee: 300000, isReturnable: false, returnWindowDays: 0 };
+    const flags = { isCustomizable: true, customizationFee: 300000 };
     tx.product.create.mockResolvedValue(productRow(flags));
 
     const dto = await service.create("admin_1", productInput(flags));

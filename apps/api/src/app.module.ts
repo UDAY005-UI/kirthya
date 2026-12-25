@@ -30,7 +30,6 @@ import { OrderCancelModule } from "./modules/orders/order-cancel.module";
 import { OrdersModule } from "./modules/orders/orders.module";
 import { OutboxModule } from "./modules/outbox/outbox.module";
 import { PaymentsModule } from "./modules/payments/payments.module";
-import { ReturnsModule } from "./modules/returns/returns.module";
 import { ShipmentsModule } from "./modules/shipping/shipments.module";
 import { ShippingModule } from "./modules/shipping/shipping.module";
 import { UsersModule } from "./modules/users/users.module";
@@ -66,7 +65,6 @@ import { UsersModule } from "./modules/users/users.module";
     OrdersModule,
     ShipmentsModule,
     OrderCancelModule,
-    ReturnsModule,
     CustomizationModule,
     NotificationsModule,
     InvoicesModule,

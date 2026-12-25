@@ -9,7 +9,6 @@ export interface StockLine {
 }
 
 export interface ReservationLine extends StockLine {
-  /** Current database stock for the variant, read just before reserving. */
   stock: number;
 }
 
@@ -93,16 +92,33 @@ export class InventoryService {
   }
 
   async decrementStock(db: Pick<PrismaClient, "productVariant">, lines: StockLine[]): Promise<void> {
-    const merged = mergeLines(lines).sort((a, b) => a.variantId.localeCompare(b.variantId));
+    const merged = mergeLines(lines);
+    if (merged.length === 0) return;
 
+    const variants = await db.productVariant.findMany({
+      where: { id: { in: merged.map((l) => l.variantId) } },
+      select: { id: true, productId: true },
+    });
+    const productOf = new Map(variants.map((v) => [v.id, v.productId]));
+
+    const wanted = new Map<string, { qty: number; variantId: string }>();
     for (const line of merged) {
+      const productId = productOf.get(line.variantId);
+      if (!productId) throw new OutOfStockError(line.variantId, line.qty, 0);
+      const entry = wanted.get(productId);
+      wanted.set(productId, { qty: (entry?.qty ?? 0) + line.qty, variantId: entry?.variantId ?? line.variantId });
+    }
+
+    for (const [productId, { qty, variantId }] of [...wanted.entries()].sort(([a], [b]) => a.localeCompare(b))) {
+      const sizes = await db.productVariant.count({ where: { productId } });
       const result = await db.productVariant.updateMany({
-        where: { id: line.variantId, stock: { gte: line.qty } },
-        data: { stock: { decrement: line.qty } },
+        where: { productId, stock: { gte: qty } },
+        data: { stock: { decrement: qty } },
       });
-      if (result.count === 0) {
-        const current = await db.productVariant.findUnique({ where: { id: line.variantId }, select: { stock: true } });
-        throw new OutOfStockError(line.variantId, line.qty, current?.stock ?? 0);
+
+      if (result.count !== sizes) {
+        const lowest = await db.productVariant.aggregate({ where: { productId }, _min: { stock: true } });
+        throw new OutOfStockError(variantId, qty, lowest._min.stock ?? 0);
       }
     }
   }

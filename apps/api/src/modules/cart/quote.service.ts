@@ -94,7 +94,6 @@ export class QuoteService {
     if (customizationIds.length > 0 && userId) {
       const [customizations, usedRows] = await Promise.all([
         this.prisma.customizationRequest.findMany({ where: { id: { in: customizationIds }, userId } }),
-        // Held by any order that is not cancelled: a quote buys exactly one piece, once
         this.prisma.orderItem.findMany({
           where: { customizationId: { in: customizationIds }, order: { status: { not: "CANCELLED" } } },
           select: { customizationId: true },
@@ -107,6 +106,7 @@ export class QuoteService {
     const now = new Date();
     const issues: QuoteIssue[] = [];
     const quoted: QuoteLine[] = [];
+    const claimed = new Map<string, number>();
 
     for (const line of lines) {
       const variant = variantById.get(line.variantId);
@@ -143,14 +143,20 @@ export class QuoteService {
         customization = result.pricing;
       }
 
-      const cap = line.customizationId ? Math.min(1, variant.stock) : variant.stock;
+      const taken = claimed.get(product.id) ?? 0;
+      const remaining = variant.stock - taken;
+      if (remaining <= 0) {
+        issue("OUT_OF_STOCK", `${product.name}: the other sizes in your cart already use every piece we have`);
+        continue;
+      }
+
+      const cap = line.customizationId ? Math.min(1, remaining) : remaining;
       const qty = Math.min(line.qty, cap);
+      claimed.set(product.id, taken + qty);
       if (qty < line.qty) {
         issue(
           "QTY_REDUCED",
-          line.customizationId
-            ? "A customization covers one piece. Request another for more."
-            : `Only ${variant.stock} of ${product.name} (${variant.size}) left`,
+          line.customizationId ? "A customization covers one piece. Request another for more." : `Only ${variant.stock} of ${product.name} left`,
         );
       }
 
@@ -169,11 +175,11 @@ export class QuoteService {
         qty,
         unitPrice,
         lineTotal: computeLineTotal(unitPrice, qty),
-        availableStock: variant.stock,
+        availableStock: remaining,
         ...(line.customizationId ? { customizationId: line.customizationId } : {}),
       });
     }
-    
+
     const subtotal = computeSubtotal(quoted.map((l) => l.lineTotal));
     const shippingFee = 0;
     const discount = 0;

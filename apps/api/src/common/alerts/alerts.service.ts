@@ -129,7 +129,7 @@ export class AlertsService {
       where: {
         status: { in: [...INCOMPLETE_SHIPMENT_STATUSES] },
         updatedAt: { lt: new Date(now.getTime() - 30 * MINUTE) },
-        order: { status: { in: ["PAID", "IN_PRODUCTION", "READY_TO_SHIP", "RETURN_REQUESTED"] } },
+        order: { status: { in: ["PAID", "IN_PRODUCTION", "READY_TO_SHIP"] } },
       },
     });
     return this.finding(n, "shipments_pending_creation", `${n} shipment(s) not booked with Shiprocket`, "Paid orders are waiting for a shipment. Check the wallet balance and the pending list in admin; the retry queue keeps trying.");

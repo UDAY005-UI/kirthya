@@ -28,12 +28,6 @@ export interface OrderCancelledPayload {
   byAdmin: boolean;
 }
 
-export interface ReturnEventPayload {
-  orderId: string;
-  orderNumber: string;
-  itemIds: string[];
-  reason?: string;
-}
 
 export interface CustomizationDecisionPayload {
   customizationId: string;
@@ -50,9 +44,6 @@ export interface OutboxEventMap {
   "shipment.created": ShipmentCreatedPayload;
   "shipment.updated": ShipmentUpdatedPayload;
   "order.cancelled": OrderCancelledPayload;
-  "return.requested": ReturnEventPayload;
-  "return.approved": ReturnEventPayload;
-  "return.rejected": ReturnEventPayload;
   "customization.approved": CustomizationDecisionPayload;
   "customization.rejected": CustomizationDecisionPayload;
 }

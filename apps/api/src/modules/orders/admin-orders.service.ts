@@ -44,10 +44,7 @@ export interface AdminOrderDetail {
     unitPrice: number;
     lineTotal: number;
     fulfillmentType: "READY_STOCK" | "MADE_TO_ORDER";
-    isReturnable: boolean;
     customizationId: string | null;
-    returnRequested: boolean;
-    refundedAmount: number;
   }[];
   payments: {
     id: string;
@@ -64,7 +61,6 @@ export interface AdminOrderDetail {
   }[];
   shipments: {
     id: string;
-    isReturn: boolean;
     status: ShipmentStatus;
     awb: string | null;
     courier: string | null;
@@ -177,10 +173,7 @@ export class AdminOrdersService {
         unitPrice: i.unitPrice,
         lineTotal: i.lineTotal,
         fulfillmentType: i.fulfillmentType,
-        isReturnable: i.isReturnable,
         customizationId: i.customizationId,
-        returnRequested: i.returnRequestedAt !== null,
-        refundedAmount: i.refundedAmount,
       })),
       payments: o.payments.map((p) => ({
         id: p.id,
@@ -203,7 +196,6 @@ export class AdminOrdersService {
       })),
       shipments: o.shipments.map((s) => ({
         id: s.id,
-        isReturn: s.isReturn,
         status: s.status,
         awb: s.awb,
         courier: s.courier,

@@ -76,7 +76,8 @@ export class OrderCancelService {
     await this.prisma.$transaction(async (tx) => {
       await this.orders.transition(orderId, "CANCELLED", { actorId: actor.actorId, reason: actor.reason }, tx);
       for (const item of order.items) {
-        await tx.productVariant.update({ where: { id: item.variantId }, data: { stock: { increment: item.qty } } });
+        const variant = await tx.productVariant.findUniqueOrThrow({ where: { id: item.variantId }, select: { productId: true } });
+        await tx.productVariant.updateMany({ where: { productId: variant.productId }, data: { stock: { increment: item.qty } } });
       }
       await this.outbox.add(tx, "order.cancelled", orderId, {
         orderId,

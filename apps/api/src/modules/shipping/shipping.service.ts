@@ -25,7 +25,6 @@ const orderInclude = {
 } satisfies Prisma.OrderInclude;
 
 type OrderCtx = Prisma.OrderGetPayload<{ include: typeof orderInclude }>;
-type Kind = "forward" | "return";
 
 const CREATABLE_ORDER_STATUSES = ["PAID", "IN_PRODUCTION", "READY_TO_SHIP"];
 const LOCK_TTL_SECONDS = 120;
@@ -81,11 +80,11 @@ export class ShippingService {
         throw new IllegalStateTransitionError("Order", order.status, "SHIPPED");
       }
 
-      let shipment = await this.findOrCreate(orderId, false);
+      let shipment = await this.findOrCreate(orderId);
 
       if (shipmentRank(shipment.status as ShipmentStatus) < shipmentRank("PICKUP_SCHEDULED")) {
         try {
-          shipment = await this.runPipeline(shipment, order, "forward");
+          shipment = await this.runPipeline(shipment, order);
         } catch (err) {
           await this.recordFailure(shipment.id, err);
           if (opts.enqueueRetry ?? true) await this.enqueueCreate(orderId);
@@ -105,41 +104,6 @@ export class ShippingService {
     if (!order) throw new NotFoundError("Order", orderId);
     if (order.status !== "PAID") throw new IllegalStateTransitionError("Order", order.status, "IN_PRODUCTION");
     await this.orders.transition(orderId, "IN_PRODUCTION", { actorId, reason: "production_started" });
-  }
-
-  async createReturnShipment(
-    orderId: string,
-    orderItemIds: string[],
-    actorId: string | null,
-    opts: { enqueueRetry?: boolean } = {},
-  ): Promise<Shipment> {
-    void actorId;
-    const release = await this.acquire(`ret:${orderId}`);
-    try {
-      const order = await this.loadOrder(orderId);
-      if (order.status !== "RETURN_REQUESTED") {
-        throw new IllegalStateTransitionError("Order", order.status, "RETURN_REQUESTED");
-      }
-      if (orderItemIds.length === 0 || orderItemIds.some((id) => !order.items.some((i) => i.id === id))) {
-        throw new ConflictError("Return items do not match this order");
-      }
-
-      let shipment = await this.findOrCreate(orderId, true);
-      if (shipmentRank(shipment.status as ShipmentStatus) >= shipmentRank("PICKUP_SCHEDULED")) return shipment;
-
-      try {
-        shipment = await this.runPipeline(shipment, order, "return", orderItemIds);
-      } catch (err) {
-        await this.recordFailure(shipment.id, err);
-        if (opts.enqueueRetry ?? true) {
-          await this.queue.add("create-return", { orderId, itemIds: orderItemIds }, this.retryOptions(`ret-${orderId}`));
-        }
-        throw err;
-      }
-      return shipment;
-    } finally {
-      await release();
-    }
   }
 
   async cancelShipment(shipmentId: string): Promise<void> {
@@ -202,18 +166,16 @@ export class ShippingService {
     };
   }
 
-  private async runPipeline(shipment: Shipment, order: OrderCtx, kind: Kind, itemIds?: string[]): Promise<Shipment> {
-    const isReturn = kind === "return";
+  private async runPipeline(shipment: Shipment, order: OrderCtx): Promise<Shipment> {
     let s = shipment;
 
     if (!s.srOrderId || !s.srShipmentId) {
-      const input = this.buildOrderInput(order, kind, itemIds);
-      const created = isReturn ? await this.gateway.createReturnOrder(input) : await this.gateway.createOrder(input);
+      const created = await this.gateway.createOrder(this.buildOrderInput(order));
       s = await this.save(s.id, { srOrderId: created.srOrderId, srShipmentId: created.srShipmentId, status: "CREATED" });
     }
 
     if (!s.awb) {
-      const awb = await this.gateway.assignAwb(s.srShipmentId as string, { isReturn });
+      const awb = await this.gateway.assignAwb(s.srShipmentId as string, { isReturn: false });
       s = await this.save(s.id, {
         awb: awb.awb,
         courier: awb.courier,
@@ -254,12 +216,11 @@ export class ShippingService {
     });
   }
 
-  private buildOrderInput(order: OrderCtx, kind: Kind, itemIds?: string[]): ShipmentOrderInput {
-    const items = itemIds ? order.items.filter((i) => itemIds.includes(i.id)) : order.items;
+  private buildOrderInput(order: OrderCtx): ShipmentOrderInput {
     const a = order.addressSnapshot as unknown as AddressSnapshot;
 
     return {
-      channelOrderId: kind === "forward" ? order.orderNumber : `${order.orderNumber}-R`,
+      channelOrderId: order.orderNumber,
       orderDate: order.paidAt ?? order.createdAt,
       pickupLocation: this.config.get("SHIPROCKET_PICKUP_LOCATION") ?? "Primary",
       customer: {
@@ -272,16 +233,16 @@ export class ShippingService {
         state: a.state,
         pincode: a.pincode,
       },
-      items: items.map((i) => ({
+      items: order.items.map((i) => ({
         name: i.productName,
         sku: i.sku,
         units: i.qty,
         sellingPriceInr: i.unitPrice / 100,
         hsn: i.hsnCode,
       })),
-      shippingChargesInr: kind === "forward" ? order.shippingFee / 100 : 0,
-      subTotalInr: items.reduce((sum, i) => sum + i.lineTotal, 0) / 100,
-      parcel: computeParcel(items.map((i) => ({ qty: i.qty, ...i.variant.product }))),
+      shippingChargesInr: order.shippingFee / 100,
+      subTotalInr: order.items.reduce((sum, i) => sum + i.lineTotal, 0) / 100,
+      parcel: computeParcel(order.items.map((i) => ({ qty: i.qty, ...i.variant.product }))),
     };
   }
 
@@ -291,14 +252,14 @@ export class ShippingService {
     return order;
   }
 
-  private async findOrCreate(orderId: string, isReturn: boolean): Promise<Shipment> {
+  private async findOrCreate(orderId: string): Promise<Shipment> {
     return this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "Order" WHERE id = ${orderId} FOR UPDATE`;
       const existing = await tx.shipment.findFirst({
-        where: { orderId, isReturn, status: { not: "CANCELLED" } },
+        where: { orderId, isReturn: false, status: { not: "CANCELLED" } },
         orderBy: { createdAt: "desc" },
       });
-      return existing ?? tx.shipment.create({ data: { orderId, isReturn } });
+      return existing ?? tx.shipment.create({ data: { orderId, isReturn: false } });
     });
   }
 
@@ -320,7 +281,6 @@ export class ShippingService {
       .catch(() => undefined);
   }
 
-  /** Only one creation per order at a time. Two admins, or admin plus auto-ship, cannot book it twice. */
   private async acquire(key: string): Promise<() => Promise<void>> {
     const lockKey = this.redis.key("lock", "shipment", key);
     const token = randomUUID();

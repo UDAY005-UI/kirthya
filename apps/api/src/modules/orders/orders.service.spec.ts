@@ -33,9 +33,6 @@ const variantXl = {
         basePrice: 899900,
         hsnCode: "6204",
         fulfillmentType: "READY_STOCK",
-        isReturnable: true,
-        isReplaceable: false,
-        returnWindowDays: 7,
     },
 };
 
@@ -127,9 +124,6 @@ describe("OrdersService.createPending snapshots", () => {
             lineTotal: 2339800,
             hsnCode: "6204",
             fulfillmentType: "READY_STOCK",
-            isReturnable: true,
-            isReplaceable: false,
-            returnWindowDays: 7,
         });
         expect(audit.record).toHaveBeenCalledWith(
             expect.objectContaining({ action: "order.create", entityId: "order_1" }),
@@ -146,9 +140,6 @@ describe("OrdersService.createPending snapshots", () => {
             customizationId: "cust_1",
             unitPrice: 1500000,
             customizationFee: 1500000 - 899900 - 270000,
-            isReturnable: false,
-            isReplaceable: false,
-            returnWindowDays: 0,
         });
     });
 
