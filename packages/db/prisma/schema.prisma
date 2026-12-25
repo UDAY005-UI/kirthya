@@ -75,9 +75,6 @@ model Product {
   isArchived       Boolean                @default(false)
   isCustomizable   Boolean                @default(false)
   customizationFee Int                    @default(0)
-  isReturnable     Boolean                @default(true)
-  isReplaceable    Boolean                @default(true)
-  returnWindowDays Int                    @default(7)
   fulfillmentType  FulfillmentType        @default(READY_STOCK)
   leadTimeDays     Int                    @default(0)
   weightGrams      Int
@@ -220,11 +217,6 @@ model OrderItem {
   lineTotal         Int
   hsnCode           String?
   fulfillmentType   FulfillmentType
-  isReturnable      Boolean
-  isReplaceable     Boolean
-  returnWindowDays  Int
-  refundedAmount    Int                   @default(0)
-  returnRequestedAt DateTime?
   createdAt         DateTime              @default(now())
   customization     CustomizationRequest? @relation(fields: [customizationId], references: [id])
   order             Order                 @relation(fields: [orderId], references: [id], onDelete: Cascade)
@@ -432,8 +424,6 @@ enum OrderStatus {
   OUT_FOR_DELIVERY
   DELIVERED
   CANCELLED
-  RETURN_REQUESTED
-  RETURNED
   REFUNDED
   RTO
 }

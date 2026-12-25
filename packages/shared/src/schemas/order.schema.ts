@@ -16,9 +16,6 @@ export const orderItemResponseSchema = z.object({
   unitPrice: paiseSchema,
   lineTotal: paiseSchema,
   fulfillmentType: fulfillmentTypeSchema,
-  isReturnable: z.boolean(),
-  isReplaceable: z.boolean(),
-  returnWindowDays: z.number().int(),
   customizationId: z.string().nullable(),
 });
 export type OrderItemResponse = z.infer<typeof orderItemResponseSchema>;
@@ -31,8 +28,6 @@ export const shipmentEventResponseSchema = z.object({
 
 export const shipmentResponseSchema = z.object({
   id: z.string(),
-  /** true for the pickup that brings a returned item back to us */
-  isReturn: z.boolean(),
   status: shipmentStatusSchema,
   awb: z.string().nullable(),
   courier: z.string().nullable(),

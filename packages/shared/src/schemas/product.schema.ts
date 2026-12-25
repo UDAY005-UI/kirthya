@@ -17,9 +17,6 @@ export type VariantInput = z.infer<typeof variantSchema>;
 export const productFlagsSchema = z.object({
   isCustomizable: z.boolean().default(false),
   customizationFee: paiseSchema.default(0),
-  isReturnable: z.boolean().default(true),
-  isReplaceable: z.boolean().default(true),
-  returnWindowDays: z.number().int().min(0).max(60).default(7),
 });
 
 export const productSchema = productFlagsSchema
@@ -54,9 +51,6 @@ export const productSchema = productFlagsSchema
     }
     if (p.fulfillmentType === "MADE_TO_ORDER" && p.leadTimeDays < 1) {
       ctx.addIssue({ code: "custom", path: ["leadTimeDays"], message: "Made-to-order needs a lead time" });
-    }
-    if (!p.isReturnable && p.returnWindowDays > 0) {
-      ctx.addIssue({ code: "custom", path: ["returnWindowDays"], message: "Non-returnable items have no window" });
     }
     p.variants.forEach((v, i) => {
       if (p.basePrice + v.priceDelta < 0) {

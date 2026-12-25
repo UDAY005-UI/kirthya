@@ -153,9 +153,6 @@ export const ProductScalarFieldEnum = {
   isArchived: 'isArchived',
   isCustomizable: 'isCustomizable',
   customizationFee: 'customizationFee',
-  isReturnable: 'isReturnable',
-  isReplaceable: 'isReplaceable',
-  returnWindowDays: 'returnWindowDays',
   fulfillmentType: 'fulfillmentType',
   leadTimeDays: 'leadTimeDays',
   weightGrams: 'weightGrams',
@@ -278,11 +275,6 @@ export const OrderItemScalarFieldEnum = {
   lineTotal: 'lineTotal',
   hsnCode: 'hsnCode',
   fulfillmentType: 'fulfillmentType',
-  isReturnable: 'isReturnable',
-  isReplaceable: 'isReplaceable',
-  returnWindowDays: 'returnWindowDays',
-  refundedAmount: 'refundedAmount',
-  returnRequestedAt: 'returnRequestedAt',
   createdAt: 'createdAt'
 } as const
 
