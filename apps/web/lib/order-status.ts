@@ -9,8 +9,6 @@ export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   OUT_FOR_DELIVERY: "Out for delivery",
   DELIVERED: "Delivered",
   CANCELLED: "Cancelled",
-  RETURN_REQUESTED: "Return requested",
-  RETURNED: "Returned",
   REFUNDED: "Refunded",
   RTO: "Returned to seller",
 };
@@ -49,8 +47,6 @@ export function statusTone(status: OrderStatus): StatusTone {
     case "OUT_FOR_DELIVERY":
       return "progress";
     case "PENDING_PAYMENT":
-    case "RETURN_REQUESTED":
-    case "RETURNED":
       return "warn";
     default:
       return "bad";
@@ -65,8 +61,6 @@ export const STATUS_MESSAGE: Partial<Record<OrderStatus, string>> = {
   OUT_FOR_DELIVERY: "Your order is out for delivery today.",
   DELIVERED: "Your order has been delivered.",
   CANCELLED: "This order was cancelled. If you paid, the money is refunded to you.",
-  RETURN_REQUESTED: "We have your return request. We will arrange the pickup and email you.",
-  RETURNED: "We have received your return and are processing your refund.",
   REFUNDED: "This order has been refunded.",
   RTO: "The courier could not deliver this order and it is coming back to us.",
 };

@@ -32,10 +32,7 @@ export interface AdminOrderDetail {
     unitPrice: number;
     lineTotal: number;
     fulfillmentType: "READY_STOCK" | "MADE_TO_ORDER";
-    isReturnable: boolean;
     customizationId: string | null;
-    returnRequested: boolean;
-    refundedAmount: number;
   }[];
   payments: {
     id: string;
@@ -52,7 +49,6 @@ export interface AdminOrderDetail {
   }[];
   shipments: {
     id: string;
-    isReturn: boolean;
     status: ShipmentStatus;
     awb: string | null;
     courier: string | null;
@@ -69,7 +65,6 @@ export interface AdminOrderDetail {
 export interface PendingShipment {
   id: string;
   orderId: string;
-  isReturn: boolean;
   status: ShipmentStatus;
   attempts: number;
   lastError: string | null;

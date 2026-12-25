@@ -88,13 +88,12 @@ export default async function AdminShippingPage() {
                           {s.order.orderNumber}
                         </Link>
                       </td>
-                      <td className={cellCls}>{s.isReturn ? "Return pickup" : "Delivery"}</td>
                       <td className={cellCls}>{SHIPMENT_STATUS_LABEL[s.status]}</td>
                       <td className={cellCls}>{s.attempts}</td>
                       <td className={`${cellCls} max-w-[320px] break-words`}>{s.lastError ?? "—"}</td>
                       <td className={cellCls}>{formatOrderDate(s.createdAt)}</td>
                       <td className={cellCls}>
-                        <RetryShipmentButton orderId={s.orderId} isReturn={s.isReturn} />
+                        <RetryShipmentButton orderId={s.orderId} />
                       </td>
                     </tr>
                   ))}

@@ -7,7 +7,7 @@ type Shipment = OrderResponse["shipments"][number];
 
 export default function TrackingTimeline({ shipment }: { shipment: Shipment }) {
   const events = [...shipment.events].sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt));
-  const title = shipment.isReturn ? "Return pickup" : "Shipment";
+  const title = "Shipment";
 
   return (
     <section className={checkout.card} aria-label={title}>
@@ -16,7 +16,7 @@ export default function TrackingTimeline({ shipment }: { shipment: Shipment }) {
         {shipment.courier ? ` · ${shipment.courier}` : ""}
         {shipment.awb ? ` · AWB ${shipment.awb}` : ""}
       </p>
-      {shipment.edd && !shipment.isReturn && shipment.status !== "DELIVERED" && (
+      {shipment.edd && shipment.status !== "DELIVERED" && (
         <p className={checkout.muted}>Expected by {formatOrderDate(shipment.edd).split(",")[0]}</p>
       )}
       {shipment.trackingUrl && (

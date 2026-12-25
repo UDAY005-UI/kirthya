@@ -138,8 +138,6 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
 
   const specs: [string, string][] = [["Category", product.category.name]];
   if (product.fulfillmentType === "MADE_TO_ORDER") specs.push(["Delivery", `Made to order, ready in about ${product.leadTimeDays} days`]);
-  specs.push(["Returns", product.isReturnable ? `Within ${product.returnWindowDays} days of delivery` : "Not returnable"]);
-  if (product.isReplaceable) specs.push(["Replacement", "Available"]);
 
   return (
     <main className="bg-[#EBE9DF] text-[#292929]">

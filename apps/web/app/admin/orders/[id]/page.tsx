@@ -1,37 +1,76 @@
+import { MotionConfig } from "framer-motion";
+import * as motion from "framer-motion/client";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import AdminOrderActions from "../../../../components/admin/AdminOrderActions";
 import { StatusBadge } from "../../../../components/checkout/OrderView";
+import type { AdminOrderDetail } from "../../../../lib/admin-types";
 import { ApiError } from "../../../../lib/api-client";
 import { serverApi } from "../../../../lib/api-server";
-import type { AdminOrderDetail } from "../../../../lib/admin-types";
 import { formatInr } from "../../../../lib/format";
 import { PAYMENT_STATUS_LABEL, SHIPMENT_STATUS_LABEL, formatOrderDate, snapshotAddressLines } from "../../../../lib/order-status";
-import adminStyles from "../../admin.module.css";
-import styles from "../orders.module.css";
 
 export const metadata: Metadata = { title: "Order · Admin", robots: { index: false, follow: false } };
 
-const pillFor = (status: string): string =>
-  (status === "CAPTURED" || status === "PROCESSED" || status === "DELIVERED" ? styles.pillGood : status === "FAILED" || status === "RTO" ? styles.pillBad : status === "PENDING" ? styles.pillWarn : "") ?? "";
+const headingFont = "font-[family-name:var(--font-joan)] font-normal";
+const cardCls = "rounded-2xl border border-black/10 bg-white p-[26px]";
+const subCardCls = "mt-[16px] rounded-xl border border-black/10 p-4";
+const titleCls = `${headingFont} text-[1.272rem] sm:text-[1.618rem]`;
+const rowCls = "flex flex-wrap items-center justify-between gap-[10px]";
+const mutedCls = "break-words text-sm text-black/60";
+
+const PILL_CLS: Record<string, string> = {
+  CAPTURED: "bg-green-100 text-green-800",
+  PROCESSED: "bg-green-100 text-green-800",
+  DELIVERED: "bg-green-100 text-green-800",
+  FAILED: "bg-red-100 text-red-800",
+  RTO: "bg-red-100 text-red-800",
+  PENDING: "bg-amber-100 text-amber-800",
+};
+
+const fade = (delay = 0) => ({
+  initial: { opacity: 0, y: 16 },
+  animate: { opacity: 1, y: 0 },
+  transition: { duration: 0.618, delay },
+});
+
+function Pill({ status, label }: { status: string; label: string }) {
+  return (
+    <span className={`mr-2 inline-block rounded-full px-3 py-1 text-xs font-semibold ${PILL_CLS[status] ?? "bg-black/5 text-black"}`}>
+      {label}
+    </span>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex justify-between gap-[16px]">
+      <span>{label}</span>
+      <span>{value}</span>
+    </div>
+  );
+}
 
 export default async function AdminOrderPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
   let order: AdminOrderDetail | null = null;
-  let error: string | null = null;
+  let error = "Could not load this order";
+
   try {
     order = await serverApi<AdminOrderDetail>(`/admin/orders/${encodeURIComponent(id)}`);
   } catch (err) {
-    if (err instanceof ApiError && err.status === 404) notFound();
-    error = err instanceof ApiError ? err.message : "Could not load this order";
+    if (err instanceof ApiError) {
+      if (err.status === 404) notFound();
+      error = err.message;
+    }
   }
 
-  if (error || !order) {
+  if (!order) {
     return (
-      <p role="alert" className={adminStyles.error}>
-        {error ?? "Could not load this order"}
+      <p role="alert" className="rounded-lg bg-red-100 px-4 py-3 text-base text-red-800">
+        {error}
       </p>
     );
   }
@@ -39,171 +78,177 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
   const mismatch = order.payments.find((p) => p.errorCode === "AMOUNT_MISMATCH");
 
   return (
-    <>
-      <div className={adminStyles.header}>
-        <div>
-          <h1 className={adminStyles.title}>Order {order.orderNumber}</h1>
-          <span className={adminStyles.muted}>Placed {formatOrderDate(order.createdAt)}</span>
-        </div>
-        <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-          <StatusBadge status={order.status} />
-          <Link href="/admin/orders">← All orders</Link>
-        </div>
-      </div>
+    <div className="font-[family-name:var(--yaldevi-font)] font-light text-black">
+      <MotionConfig reducedMotion="user">
+        <motion.header className="flex flex-wrap items-center justify-between gap-[16px]" {...fade()}>
+          <div>
+            <h1 className={`${headingFont} break-words text-[1.618rem] leading-tight sm:text-[2.058rem] lg:text-[2.618rem]`}>
+              Order {order.orderNumber}
+            </h1>
+            <p className="text-base text-black/60">Placed {formatOrderDate(order.createdAt)}</p>
+          </div>
+          <div className="flex items-center gap-[16px]">
+            <StatusBadge status={order.status} />
+            <Link href="/admin/orders" className="font-semibold underline underline-offset-4">
+              ← All orders
+            </Link>
+          </div>
+        </motion.header>
 
-      {mismatch && (
-        <p className={styles.warning} role="alert">
-          A payment of {formatInr(mismatch.amount)} was received that does not match this order ({formatInr(order.total)}). The order was not marked paid and nothing was refunded
-          automatically. Check payment {mismatch.rpPaymentId ?? mismatch.rpOrderId} in the Razorpay dashboard.
-        </p>
-      )}
+        {mismatch && (
+          <p role="alert" className="mt-[26px] rounded-lg bg-red-100 px-4 py-3 text-base text-red-800">
+            A payment of {formatInr(mismatch.amount)} was received that does not match this order ({formatInr(order.total)}). The order
+            was not marked paid and nothing was refunded automatically. Check payment {mismatch.rpPaymentId ?? mismatch.rpOrderId} in the
+            Razorpay dashboard.
+          </p>
+        )}
 
-      <div className={styles.layout}>
-        <div className={styles.column}>
-          <section className={styles.card}>
-            <h2>Items</h2>
-            <table className={adminStyles.table}>
-              <thead>
-                <tr>
-                  <th>Item</th>
-                  <th>Qty</th>
-                  <th>Price</th>
-                  <th>Total</th>
-                </tr>
-              </thead>
-              <tbody>
-                {order.items.map((item) => (
-                  <tr key={item.id}>
-                    <td>
-                      {item.productName}
-                      <div className={styles.small}>
-                        {item.sku} · Size {item.size}
-                        {item.fulfillmentType === "MADE_TO_ORDER" ? " · Made to order" : ""}
-                        {item.customizationId ? " · Customized" : ""}
-                        {item.returnRequested ? " · Return requested" : ""}
-                      </div>
-                    </td>
-                    <td>{item.qty}</td>
-                    <td>{formatInr(item.unitPrice)}</td>
-                    <td>{formatInr(item.lineTotal)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <div className={styles.kv}>
-              <span>Subtotal</span>
-              <span>{formatInr(order.subtotal)}</span>
-            </div>
-            <div className={styles.kv}>
-              <span>Shipping</span>
-              <span>{formatInr(order.shippingFee)}</span>
-            </div>
-            {order.discount > 0 && (
-              <div className={styles.kv}>
-                <span>Discount</span>
-                <span>−{formatInr(order.discount)}</span>
+        <div className="mt-[42px] grid items-start gap-[26px] lg:grid-cols-[2fr_1fr]">
+          <motion.div className="flex min-w-0 flex-col gap-[26px]" {...fade(0.1)}>
+            <section className={cardCls}>
+              <h2 className={titleCls}>Items</h2>
+              <div className="mt-[16px] overflow-x-auto">
+                <table className="w-full border-collapse text-left">
+                  <thead className="text-sm text-black/60">
+                    <tr>
+                      {["Item", "Qty", "Price", "Total"].map((heading) => (
+                        <th key={heading} className="py-2 pr-4 font-medium">
+                          {heading}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {order.items.map((item) => (
+                      <tr key={item.id} className="border-t border-black/10 align-top">
+                        <td className="py-3 pr-4">
+                          <p className="font-medium">{item.productName}</p>
+                          <p className={mutedCls}>
+                            {item.sku} · Size {item.size}
+                            {item.fulfillmentType === "MADE_TO_ORDER" && " · Made to order"}
+                            {item.customizationId && " · Customized"}
+                          </p>
+                        </td>
+                        <td className="py-3 pr-4">{item.qty}</td>
+                        <td className="py-3 pr-4">{formatInr(item.unitPrice)}</td>
+                        <td className="py-3 pr-4">{formatInr(item.lineTotal)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-            )}
-            <div className={styles.kv} style={{ fontWeight: 700 }}>
-              <span>Total</span>
-              <span>{formatInr(order.total)}</span>
-            </div>
-          </section>
+              <div className="mt-[16px] flex flex-col gap-[10px] border-t border-black/10 pt-[16px]">
+                <Row label="Subtotal" value={formatInr(order.subtotal)} />
+                <Row label="Shipping" value={formatInr(order.shippingFee)} />
+                {order.discount > 0 && <Row label="Discount" value={`−${formatInr(order.discount)}`} />}
+                <div className="text-lg font-semibold">
+                  <Row label="Total" value={formatInr(order.total)} />
+                </div>
+              </div>
+            </section>
 
-          <section className={styles.card}>
-            <h2>Payments</h2>
-            {order.payments.length === 0 && <p className={styles.small}>No payment attempts yet.</p>}
-            {order.payments.map((p) => (
-              <div key={p.id} className={styles.card}>
-                <div className={styles.kv}>
-                  <span>
-                    <span className={`${styles.pill} ${pillFor(p.status)}`}>{PAYMENT_STATUS_LABEL[p.status]}</span> {formatInr(p.amount)}
-                    {p.method ? ` · ${p.method}` : ""}
-                  </span>
-                  <span className={styles.small}>{formatOrderDate(p.capturedAt ?? p.createdAt)}</span>
-                </div>
-                <div className={styles.small}>
-                  Razorpay order {p.rpOrderId}
-                  {p.rpPaymentId ? ` · payment ${p.rpPaymentId}` : ""}
-                </div>
-                {p.errorCode && (
-                  <div className={styles.errorText}>
-                    {p.errorCode}
-                    {p.errorReason ? `: ${p.errorReason}` : ""}
-                  </div>
-                )}
-                {p.refunds.map((r) => (
-                  <div key={r.id} className={styles.kv}>
+            <section className={cardCls}>
+              <h2 className={titleCls}>Payments</h2>
+              {order.payments.length === 0 && <p className={`${mutedCls} mt-[16px]`}>No payment attempts yet.</p>}
+              {order.payments.map((p) => (
+                <div key={p.id} className={subCardCls}>
+                  <div className={rowCls}>
                     <span>
-                      <span className={`${styles.pill} ${pillFor(r.status)}`}>Refund {r.status.toLowerCase()}</span> {formatInr(r.amount)}
-                      {r.reason ? ` · ${r.reason}` : ""}
+                      <Pill status={p.status} label={PAYMENT_STATUS_LABEL[p.status]} />
+                      {formatInr(p.amount)}
+                      {p.method && ` · ${p.method}`}
                     </span>
-                    <span className={styles.small}>{formatOrderDate(r.createdAt)}</span>
+                    <span className={mutedCls}>{formatOrderDate(p.capturedAt ?? p.createdAt)}</span>
                   </div>
-                ))}
-              </div>
-            ))}
-          </section>
-
-          <section className={styles.card}>
-            <h2>Shipments</h2>
-            {order.shipments.length === 0 && <p className={styles.small}>Nothing has been booked with the courier yet.</p>}
-            {order.shipments.map((s) => (
-              <div key={s.id} className={styles.card}>
-                <div className={styles.kv}>
-                  <span>
-                    <span className={`${styles.pill} ${pillFor(s.status)}`}>{SHIPMENT_STATUS_LABEL[s.status]}</span> {s.isReturn ? "Return pickup" : "Delivery"}
-                  </span>
-                  <span className={styles.small}>{formatOrderDate(s.createdAt)}</span>
+                  <p className={`${mutedCls} mt-2`}>
+                    Razorpay order {p.rpOrderId}
+                    {p.rpPaymentId && ` · payment ${p.rpPaymentId}`}
+                  </p>
+                  {p.errorCode && (
+                    <p className="mt-2 break-words text-sm text-red-800">
+                      {p.errorCode}
+                      {p.errorReason && `: ${p.errorReason}`}
+                    </p>
+                  )}
+                  {p.refunds.map((r) => (
+                    <div key={r.id} className={`${rowCls} mt-[10px]`}>
+                      <span>
+                        <Pill status={r.status} label={`Refund ${r.status.toLowerCase()}`} />
+                        {formatInr(r.amount)}
+                        {r.reason && ` · ${r.reason}`}
+                      </span>
+                      <span className={mutedCls}>{formatOrderDate(r.createdAt)}</span>
+                    </div>
+                  ))}
                 </div>
-                <div className={styles.small}>
-                  {s.courier ?? "No courier yet"}
-                  {s.awb ? ` · AWB ${s.awb}` : ""}
-                  {s.edd ? ` · expected ${formatOrderDate(s.edd).split(",")[0]}` : ""}
-                  {s.trackingUrl && (
-                    <>
-                      {" · "}
-                      <a href={s.trackingUrl} target="_blank" rel="noopener noreferrer">
-                        Track
-                      </a>
-                    </>
+              ))}
+            </section>
+
+            <section className={cardCls}>
+              <h2 className={titleCls}>Shipments</h2>
+              {order.shipments.length === 0 && (
+                <p className={`${mutedCls} mt-[16px]`}>Nothing has been booked with the courier yet.</p>
+              )}
+              {order.shipments.map((s) => (
+                <div key={s.id} className={subCardCls}>
+                  <div className={rowCls}>
+                    <span>
+                      <Pill status={s.status} label={SHIPMENT_STATUS_LABEL[s.status]} />
+                      Delivery
+                    </span>
+                    <span className={mutedCls}>{formatOrderDate(s.createdAt)}</span>
+                  </div>
+                  <p className={`${mutedCls} mt-2`}>
+                    {s.courier ?? "No courier yet"}
+                    {s.awb && ` · AWB ${s.awb}`}
+                    {s.edd && ` · expected ${formatOrderDate(s.edd).split(",")[0]}`}
+                    {s.trackingUrl && (
+                      <>
+                        {" · "}
+                        <a href={s.trackingUrl} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-4">
+                          Track
+                        </a>
+                      </>
+                    )}
+                  </p>
+                  {s.lastError && (
+                    <p className="mt-2 break-words text-sm text-red-800">
+                      Attempt {s.attempts} failed: {s.lastError}
+                    </p>
+                  )}
+                  {s.events.length > 0 && (
+                    <ol className="mt-[16px] flex list-none flex-col gap-[10px] border-l border-black/10 pl-4 text-sm">
+                      {s.events.map((e, i) => (
+                        <li key={`${e.occurredAt}-${i}`}>
+                          {formatOrderDate(e.occurredAt)} · {e.rawStatus}
+                          {e.location && ` · ${e.location}`}
+                        </li>
+                      ))}
+                    </ol>
                   )}
                 </div>
-                {s.lastError && (
-                  <div className={styles.errorText}>
-                    Attempt {s.attempts} failed: {s.lastError}
-                  </div>
-                )}
-                {s.events.length > 0 && (
-                  <ol className={styles.timeline}>
-                    {s.events.map((e, i) => (
-                      <li key={`${e.occurredAt}-${i}`}>
-                        {formatOrderDate(e.occurredAt)} · {e.rawStatus}
-                        {e.location ? ` · ${e.location}` : ""}
-                      </li>
-                    ))}
-                  </ol>
-                )}
-              </div>
-            ))}
-          </section>
-        </div>
+              ))}
+            </section>
+          </motion.div>
 
-        <div className={styles.column}>
-          <section className={styles.card}>
-            <h2>Customer</h2>
-            <p>{order.customer.name ?? "No name"}</p>
-            <p className={styles.small}>{order.customer.email}</p>
-            {order.customer.phone && <p className={styles.small}>{order.customer.phone}</p>}
-            <h3>Deliver to</h3>
-            {snapshotAddressLines(order.addressSnapshot).map((line) => (
-              <p key={line}>{line}</p>
-            ))}
-          </section>
+          <motion.aside className="flex min-w-0 flex-col gap-[26px]" {...fade(0.2)}>
+            <section className={cardCls}>
+              <h2 className={titleCls}>Customer</h2>
+              <p className="mt-[16px]">{order.customer.name ?? "No name"}</p>
+              <p className={mutedCls}>{order.customer.email}</p>
+              {order.customer.phone && <p className={mutedCls}>{order.customer.phone}</p>}
+              <h3 className={`${headingFont} mt-[26px] text-lg`}>Deliver to</h3>
+              {snapshotAddressLines(order.addressSnapshot).map((line) => (
+                <p key={line} className="text-black/60">
+                  {line}
+                </p>
+              ))}
+            </section>
 
-          <AdminOrderActions order={order} />
+            <AdminOrderActions order={order} />
+          </motion.aside>
         </div>
-      </div>
-    </>
+      </MotionConfig>
+    </div>
   );
 }

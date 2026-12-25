@@ -8,6 +8,12 @@ import { cloudinaryThumb, formatInr } from "../../../lib/format";
 import type { AdminProduct, CategoryNode, Paginated } from "../../../lib/types";
 
 const STATUSES = ["all", "active", "inactive", "archived"] as const;
+const STATUS_OPTIONS = [
+  ["all", "All statuses"],
+  ["active", "Active"],
+  ["inactive", "Inactive"],
+  ["archived", "Archived"],
+] as const;
 const SORTS = [
   ["newest", "Newest"],
   ["price_asc", "Price: low to high"],
@@ -22,18 +28,51 @@ const cellCls = "px-4 py-3";
 const pillCls = "rounded-full px-[26px] py-2 text-sm font-semibold";
 const inputCls = "rounded-full border border-black/10 bg-white px-4 py-2 text-base";
 const linkCls = "text-base font-semibold underline underline-offset-4";
-const selectCls = `${inputCls} w-full appearance-none pr-12`;
 const badgeCls = "inline-block rounded-full border px-3 py-1 text-sm";
 
-function chipCls(active: boolean) {
-  return `rounded-full px-[26px] py-2 text-sm ${active ? "bg-black font-semibold !text-white" : "bg-white font-light text-black"}`;
+function Chip({ href, active, index, group = "main", children }: { href: string; active: boolean; index: number; group?: string; children: React.ReactNode }) {
+  return (
+    <motion.div className={active ? "relative z-10" : "relative"} whileHover={{ y: -4 }} {...fade(index * 0.06)}>
+      <Link
+        href={href}
+        className={`relative block rounded-full px-[26px] py-2 text-sm transition-colors ${active ? "font-semibold !text-white" : "bg-white font-light text-black hover:bg-black/5"}`}
+      >
+        {active && (
+          <motion.span
+            layoutId={`chip-${group}`}
+            className="absolute inset-0 rounded-full bg-black"
+            transition={{ type: "spring", stiffness: 400, damping: 32 }}
+          />
+        )}
+        <span className="relative">{children}</span>
+      </Link>
+    </motion.div>
+  );
 }
 
-function Chevron() {
+function Dropdown({ label, value, options, hrefFor }: { label: string; value: string; options: readonly (readonly [string, string])[]; hrefFor: (value: string) => string }) {
+  const selected = options.find(([option]) => option === value)?.[1];
   return (
-    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2">
-      <path d="M5 8l5 5 5-5" />
-    </svg>
+    <details name="filters" className="group relative">
+      <summary
+        aria-label={`${label}: ${selected}`}
+        className="flex cursor-pointer list-none items-center gap-[16px] rounded-full border border-black/10 bg-white px-4 py-2 text-base transition-colors hover:border-black [&::-webkit-details-marker]:hidden"
+      >
+        {selected}
+        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4 transition-transform duration-300 group-open:rotate-180">
+          <path d="M5 8l5 5 5-5" />
+        </svg>
+      </summary>
+      <ul className="absolute left-0 top-full z-20 mt-2 flex w-max min-w-full animate-[drop_0.25s_ease-out] list-none flex-col gap-1 rounded-2xl border border-black/10 bg-white p-2 shadow-[0_8px_32px_rgba(0,0,0,0.12)] motion-reduce:animate-none">
+        {options.map(([option, text]) => (
+          <li key={option}>
+            <Link href={hrefFor(option)} className={`block rounded-full px-4 py-2 text-base transition-colors ${option === value ? "bg-black font-semibold !text-white" : "hover:bg-black/5"}`}>
+              {text}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 
@@ -52,7 +91,7 @@ function pick<T extends string>(value: string | undefined, allowed: readonly T[]
 }
 
 function totalStock(p: AdminProduct): number {
-  return p.variants.filter((v) => v.isActive).reduce((sum, v) => sum + (v.stock ?? 0), 0);
+  return p.variants.filter((v) => v.isActive).reduce((max, v) => Math.max(max, v.stock ?? 0), 0);
 }
 
 export default async function AdminProductsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
@@ -99,6 +138,7 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
 
   return (
     <div className="w-full font-[family-name:var(--yaldevi-font)] font-light text-black">
+      <style>{"@keyframes drop { from { opacity: 0; transform: translateY(-8px); } }"}</style>
       <MotionConfig reducedMotion="user">
         <motion.div className="flex flex-wrap items-end justify-between gap-[16px]" {...fade(0)}>
           <div>
@@ -111,25 +151,25 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
         </motion.div>
 
         <div className="mt-[26px] flex flex-wrap gap-[10px]">
-          <Link href={href({ category: undefined })} className={chipCls(!category)}>
+          <Chip href={href({ category: undefined })} active={!category} index={0}>
             All
-          </Link>
-          {categories.map((c) => (
-            <Link key={c.id} href={href({ category: c.slug })} className={chipCls(parent?.slug === c.slug)}>
+          </Chip>
+          {categories.map((c, i) => (
+            <Chip key={c.id} href={href({ category: c.slug })} active={parent?.slug === c.slug} index={i + 1}>
               {c.name}
-            </Link>
+            </Chip>
           ))}
         </div>
 
         {parent && parent.children.length > 0 && (
-          <div className="mt-[10px] flex flex-wrap gap-[10px]">
-            <Link href={href({ category: parent.slug })} className={chipCls(category === parent.slug)}>
+          <div key={parent.slug} className="mt-[10px] flex flex-wrap gap-[10px]">
+            <Chip group="sub" href={href({ category: parent.slug })} active={category === parent.slug} index={0}>
               All {parent.name}
-            </Link>
-            {parent.children.map((child) => (
-              <Link key={child.id} href={href({ category: child.slug })} className={chipCls(category === child.slug)}>
+            </Chip>
+            {parent.children.map((child, i) => (
+              <Chip group="sub" key={child.id} href={href({ category: child.slug })} active={category === child.slug} index={i + 1}>
                 {child.name}
-              </Link>
+              </Chip>
             ))}
           </div>
         )}
@@ -144,25 +184,10 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
           <form key={`${q}-${status}-${sort}`} method="get" action="/admin/products" className="flex flex-wrap items-center gap-[10px]">
             {category && <input type="hidden" name="category" value={category} />}
             <input type="search" name="q" defaultValue={q ?? ""} placeholder="Search by name" aria-label="Search by name" className={`${inputCls} min-w-0 flex-1 basis-60`} />
-            <span className="relative inline-flex">
-              <select name="status" defaultValue={status} className={selectCls} aria-label="Status">
-                <option value="all">All statuses</option>
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
-                <option value="archived">Archived</option>
-              </select>
-              <Chevron />
-            </span>
-            <span className="relative inline-flex">
-              <select name="sort" defaultValue={sort} className={selectCls} aria-label="Sort">
-                {SORTS.map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-              <Chevron />
-            </span>
+            <input type="hidden" name="status" value={status} />
+            <input type="hidden" name="sort" value={sort} />
+            <Dropdown label="Status" value={status} options={STATUS_OPTIONS} hrefFor={(value) => href({ status: value })} />
+            <Dropdown label="Sort" value={sort} options={SORTS} hrefFor={(value) => href({ sort: value })} />
             <button type="submit" className={`${pillCls} bg-black text-white`}>
               Apply
             </button>

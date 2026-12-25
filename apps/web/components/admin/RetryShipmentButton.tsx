@@ -5,7 +5,8 @@ import { useState } from "react";
 import { ApiError } from "../../lib/api-client";
 import { useApi } from "../../lib/queries";
 
-export default function RetryShipmentButton({ orderId, isReturn }: { orderId: string; isReturn: boolean }) {
+/** Tries to book the shipment again. Safe to press repeatedly: it continues where it stopped. */
+export default function RetryShipmentButton({ orderId }: { orderId: string }) {
   const api = useApi();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -15,7 +16,7 @@ export default function RetryShipmentButton({ orderId, isReturn }: { orderId: st
     setError(null);
     setBusy(true);
     try {
-      await api(isReturn ? `/admin/orders/${orderId}/returns/approve` : `/admin/orders/${orderId}/shipment`, { method: "POST" });
+      await api(`/admin/orders/${orderId}/shipment`, { method: "POST" });
       router.refresh();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not book the shipment");

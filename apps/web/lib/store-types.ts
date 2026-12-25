@@ -16,9 +16,6 @@ export interface StoreProduct {
   basePrice: number;
   priceFrom: number;
   isCustomizable: boolean;
-  isReturnable: boolean;
-  isReplaceable: boolean;
-  returnWindowDays: number;
   fulfillmentType: "READY_STOCK" | "MADE_TO_ORDER";
   leadTimeDays: number;
   sizeChart: unknown;

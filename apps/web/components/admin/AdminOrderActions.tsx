@@ -29,15 +29,14 @@ export default function AdminOrderActions({ order }: { order: AdminOrderDetail }
   const [message, setMessage] = useState<Message | null>(null);
 
   const [cancelReason, setCancelReason] = useState("");
-  const [rejectReason, setRejectReason] = useState("");
   const [refundReason, setRefundReason] = useState("");
   const [refundMode, setRefundMode] = useState<"full" | "items">("full");
   const [refundQty, setRefundQty] = useState<Record<string, number>>({});
   const [includeShipping, setIncludeShipping] = useState(false);
+  /** One key per refund dialog: a double click repeats it and refunds once. A new key is made after each success. */
   const refundKey = useRef(crypto.randomUUID());
 
-  const forward = last(order.shipments.filter((s) => !s.isReturn && s.status !== "CANCELLED"));
-  const returnShipment = last(order.shipments.filter((s) => s.isReturn && s.status !== "CANCELLED"));
+  const forward = last(order.shipments.filter((s) => s.status !== "CANCELLED"));
   const withCourier = Boolean(forward && WITH_COURIER.includes(forward.status));
 
   const madeToOrder = order.items.some((i) => i.fulfillmentType === "MADE_TO_ORDER");
@@ -137,7 +136,7 @@ export default function AdminOrderActions({ order }: { order: AdminOrderDetail }
         .filter((s) => s.bookedAtCourier && s.status !== "CANCELLED")
         .map((s) => (
           <div key={s.id} className={styles.buttonRow}>
-            <span className={checkout.muted}>{s.isReturn ? "Return pickup" : "Shipment"}</span>
+            <span className={checkout.muted}>Shipment</span>
             <button type="button" className={checkout.secondary} disabled={disabled} onClick={() => void run(`label-${s.id}`, async () => { await openFile(s, "label"); return "Label opened in a new tab."; }, "Could not get the label")}>
               Label
             </button>
@@ -146,36 +145,6 @@ export default function AdminOrderActions({ order }: { order: AdminOrderDetail }
             </button>
           </div>
         ))}
-
-      {order.status === "RETURN_REQUESTED" && (
-        <div className={styles.panel}>
-          <h3>Return requested</h3>
-          <p className={checkout.muted}>
-            Items: {order.items.filter((i) => i.returnRequested).map((i) => i.productName).join(", ") || "none marked"}
-          </p>
-          <div className={styles.buttonRow}>
-            <button type="button" className={checkout.button} disabled={disabled} onClick={() => void run("approve", async () => { await post(`/admin/orders/${order.id}/returns/approve`); return "Return approved and pickup booked."; }, "Could not approve the return")}>
-              {returnShipment ? "Retry pickup booking" : "Approve and book pickup"}
-            </button>
-          </div>
-          {!returnShipment && (
-            <div className={styles.field}>
-              <label htmlFor="reject-reason">Reject with a reason (the customer is told)</label>
-              <input id="reject-reason" className={styles.input} value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} maxLength={500} />
-              <div>
-                <button
-                  type="button"
-                  className={`${checkout.button} ${styles.danger}`}
-                  disabled={disabled || rejectReason.trim().length < 3}
-                  onClick={() => void run("reject", async () => { await post(`/admin/orders/${order.id}/returns/reject`, { reason: rejectReason.trim() }); setRejectReason(""); return "Return rejected."; }, "Could not reject the return")}
-                >
-                  Reject return
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
 
       {canCancel && (
         <div className={styles.panel}>

@@ -2,13 +2,11 @@ import { MAX_PRODUCT_IMAGES, productSchema, SIZES, type ProductInput, type Size 
 import type { AdminProduct, CategoryNode } from "./types";
 
 export const DEFAULT_BOX_CM = 10;
-export const DEFAULT_RETURN_DAYS = 7;
 
 export interface VariantRow {
   size: Size;
   enabled: boolean;
   sku: string;
-  stock: string;
   priceDelta: string;
 }
 
@@ -22,11 +20,7 @@ export interface ProductFormValues {
   isActive: boolean;
   isCustomizable: boolean;
   customizationFee: string;
-  isReturnable: boolean;
-  returnWindowDays: string;
-  isReplaceable: boolean;
-  fulfillmentType: "READY_STOCK" | "MADE_TO_ORDER";
-  leadTimeDays: string;
+  stock: string;
   weightGrams: string;
   lengthCm: string;
   widthCm: string;
@@ -39,8 +33,7 @@ export type FieldErrors = Record<string, string>;
 
 export type ValidationResult = { ok: true; data: ProductInput } | { ok: false; errors: FieldErrors };
 
-export const emptyVariantRows = (): VariantRow[] =>
-  SIZES.map((size) => ({ size, enabled: false, sku: "", stock: "0", priceDelta: "0" }));
+export const emptyVariantRows = (): VariantRow[] => SIZES.map((size) => ({ size, enabled: false, sku: "", priceDelta: "0" }));
 
 export function emptyValues(): ProductFormValues {
   return {
@@ -53,11 +46,7 @@ export function emptyValues(): ProductFormValues {
     isActive: true,
     isCustomizable: false,
     customizationFee: "0",
-    isReturnable: true,
-    returnWindowDays: String(DEFAULT_RETURN_DAYS),
-    isReplaceable: true,
-    fulfillmentType: "READY_STOCK",
-    leadTimeDays: "0",
+    stock: "",
     weightGrams: "",
     lengthCm: "",
     widthCm: "",
@@ -81,10 +70,23 @@ export function suggestSku(slug: string, size: Size): string {
   return `${base}-${size}`.slice(0, 64);
 }
 
+export function withSlugSuffix(input: ProductInput, suffix: string): ProductInput {
+  return {
+    ...input,
+    slug: `${input.slug}-${suffix}`,
+    variants: input.variants.map((v) => ({ ...v, sku: `${v.sku.slice(0, 64 - suffix.length - 1)}-${suffix}` })),
+  };
+}
+
 export function findParentId(categories: CategoryNode[], categoryId: string): string {
   if (!categoryId) return "";
   const parent = categories.find((p) => p.id === categoryId || p.children.some((c) => c.id === categoryId));
   return parent?.id ?? "";
+}
+
+export function poolStock(stocks: number[]): number {
+  const first = stocks[0] ?? 0;
+  return stocks.every((s) => s === first) ? first : stocks.reduce((a, b) => a + b, 0);
 }
 
 const parse = (s: string): number => (s.trim() === "" ? Number.NaN : Number(s));
@@ -94,6 +96,7 @@ const toRupees = (paise: number): string => (paise / 100).toFixed(2).replace(/\.
 
 export function valuesFromProduct(p: AdminProduct): ProductFormValues {
   const rows = emptyVariantRows();
+  const active = p.variants.filter((v) => v.isActive);
   return {
     name: p.name,
     slug: p.slug,
@@ -104,11 +107,7 @@ export function valuesFromProduct(p: AdminProduct): ProductFormValues {
     isActive: p.isActive,
     isCustomizable: p.isCustomizable,
     customizationFee: toRupees(p.customizationFee),
-    isReturnable: p.isReturnable,
-    returnWindowDays: String(p.returnWindowDays),
-    isReplaceable: p.isReplaceable,
-    fulfillmentType: p.fulfillmentType,
-    leadTimeDays: String(p.leadTimeDays),
+    stock: String(poolStock(active.map((v) => v.stock ?? 0))),
     weightGrams: String(p.weightGrams),
     lengthCm: String(p.lengthCm),
     widthCm: String(p.widthCm),
@@ -116,9 +115,7 @@ export function valuesFromProduct(p: AdminProduct): ProductFormValues {
     images: [...p.images].sort((a, b) => a.sortOrder - b.sortOrder).map((i) => i.publicId),
     variants: rows.map((row) => {
       const v = p.variants.find((x) => x.size === row.size);
-      return v
-        ? { size: row.size, enabled: v.isActive, sku: v.sku ?? "", stock: String(v.stock ?? 0), priceDelta: toRupees(v.priceDelta) }
-        : row;
+      return v ? { size: row.size, enabled: v.isActive, sku: v.sku ?? "", priceDelta: toRupees(v.priceDelta) } : row;
     }),
   };
 }
@@ -145,15 +142,14 @@ const REQUIRED: [keyof ProductFormValues, string][] = [
 export function validateProduct(values: ProductFormValues): ValidationResult {
   const errors: FieldErrors = {};
   const enabled = values.variants.filter((v) => v.enabled);
-  const madeToOrder = values.fulfillmentType === "MADE_TO_ORDER";
 
   for (const [key, message] of REQUIRED) {
     if (blank(String(values[key]))) errors[key] = message;
   }
-  if (madeToOrder && blank(values.leadTimeDays)) errors.leadTimeDays = "Enter the lead time in days";
   if (enabled.length === 0) errors.variants = "Turn on at least one size";
 
   const slug = values.slug.trim() || slugify(values.name);
+  const stock = blank(values.stock) ? 0 : parse(values.stock);
   const boxCm = (v: string): number => (blank(v) ? DEFAULT_BOX_CM : parse(v));
 
   const input = {
@@ -165,11 +161,8 @@ export function validateProduct(values: ProductFormValues): ValidationResult {
     isActive: values.isActive,
     isCustomizable: values.isCustomizable,
     customizationFee: values.isCustomizable && !blank(values.customizationFee) ? toPaise(values.customizationFee) : 0,
-    isReturnable: values.isReturnable,
-    isReplaceable: values.isReplaceable,
-    returnWindowDays: values.isReturnable ? (blank(values.returnWindowDays) ? DEFAULT_RETURN_DAYS : parse(values.returnWindowDays)) : 0,
-    fulfillmentType: values.fulfillmentType,
-    leadTimeDays: madeToOrder ? parse(values.leadTimeDays) : 0,
+    fulfillmentType: "READY_STOCK" as const,
+    leadTimeDays: 0,
     weightGrams: parse(values.weightGrams),
     lengthCm: boxCm(values.lengthCm),
     widthCm: boxCm(values.widthCm),
@@ -179,7 +172,7 @@ export function validateProduct(values: ProductFormValues): ValidationResult {
     variants: enabled.map((r) => ({
       size: r.size,
       sku: r.sku.trim() || suggestSku(slug, r.size),
-      stock: blank(r.stock) ? 0 : parse(r.stock),
+      stock,
       priceDelta: blank(r.priceDelta) ? 0 : toPaise(r.priceDelta),
       isActive: true,
     })),
@@ -192,10 +185,14 @@ export function validateProduct(values: ProductFormValues): ValidationResult {
     for (const issue of parsed.error.issues) {
       const [head, index, field] = issue.path;
       let key = String(head ?? "form");
-      if (head === "variants" && typeof index === "number") {
-        key = `variant.${enabled[index]?.size ?? "?"}.${String(field)}`;
+
+      if (key === "slug") {
+        if (!blank(values.name) && !errors.name) errors.name = "Use some letters or numbers in the name";
+        continue;
       }
-      if (key === "slug" && blank(values.name)) continue;
+      if (head === "variants" && typeof index === "number") {
+        key = field === "stock" ? "stock" : `variant.${enabled[index]?.size ?? "?"}.${String(field)}`;
+      }
       if (!(key in errors)) errors[key] = friendly(key, issue.message);
     }
   }

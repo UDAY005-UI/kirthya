@@ -1,9 +1,11 @@
 "use server";
 
-import { productSchema } from "@repo/shared";
+import { randomBytes } from "node:crypto";
+import { productSchema, type ProductInput } from "@repo/shared";
 import { revalidatePath } from "next/cache";
 import { ApiError } from "../../../lib/api-client";
 import { serverApi } from "../../../lib/api-server";
+import { withSlugSuffix } from "../../../lib/product-form";
 import type { SignedUpload } from "../../../lib/types";
 
 export interface ActionResult {
@@ -32,12 +34,19 @@ export async function createProduct(input: unknown): Promise<ActionResult> {
   const parsed = productSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid product" };
 
-  try {
-    const created = await serverApi<{ id: string }>("/admin/products", { method: "POST", body: parsed.data });
-    revalidatePath("/admin/products");
-    return { ok: true, id: created.id };
-  } catch (err) {
-    return { ok: false, error: messageOf(err, "Could not create the product") };
+  let candidate: ProductInput = parsed.data;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const created = await serverApi<{ id: string }>("/admin/products", { method: "POST", body: candidate });
+      revalidatePath("/admin/products");
+      return { ok: true, id: created.id };
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 409 && attempt < 2) {
+        candidate = withSlugSuffix(parsed.data, randomBytes(2).toString("hex"));
+        continue;
+      }
+      return { ok: false, error: messageOf(err, "Could not create the product") };
+    }
   }
 }
 

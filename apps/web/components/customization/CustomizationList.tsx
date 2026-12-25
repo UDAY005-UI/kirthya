@@ -13,15 +13,14 @@ import { SERVER_CART_KEY, itemsFromQuote, useApi, useCart } from "../../lib/quer
 import type { StoreProduct } from "../../lib/store-types";
 import type { Paginated } from "../../lib/types";
 import { useCartDrawer } from "../shop/cart-ui";
-import styles from "./customization.module.css";
 
 const LIMIT = { account: 10, cart: 50 } as const;
 
 const PILL: Record<Customization["status"], string> = {
-  PENDING: styles.pillPending ?? "",
-  APPROVED: styles.pillApproved ?? "",
-  REJECTED: styles.pillRejected ?? "",
-  EXPIRED: "",
+  PENDING: "bg-amber-100 text-amber-900",
+  APPROVED: "bg-green-100 text-green-800",
+  REJECTED: "bg-red-100 text-red-800",
+  EXPIRED: "bg-black/10 text-black/60",
 };
 
 function AddToCartRow({ request }: { request: Customization }) {
@@ -58,29 +57,31 @@ function AddToCartRow({ request }: { request: Customization }) {
     }
   }
 
-  if (product.isPending) return <p className={styles.muted}>Loading sizes…</p>;
-  if (product.isError) return <p className={styles.muted}>This product is no longer available.</p>;
-  if (sizes.length === 0) return <p className={styles.muted}>Every size is sold out right now.</p>;
+  if (product.isPending) return <p className="text-sm text-black/60">Loading sizes…</p>;
+  if (product.isError) return <p className="text-sm text-black/60">This product is no longer available.</p>;
+  if (sizes.length === 0) return <p className="text-sm text-black/60">Every size is sold out right now.</p>;
 
   return (
-    <div>
-      <div className={styles.addRow}>
-        <label>
-          <span className={styles.muted}>Size </span>
-          <select aria-label="Size" className={styles.input} value={chosen} onChange={(e) => setVariantId(e.target.value)}>
-            {sizes.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.size === "FREE_SIZE" ? "Free size" : v.size}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button type="button" className={styles.button} disabled={busy} onClick={() => void add()}>
-          {busy ? "Adding…" : "Add to cart"}
-        </button>
+    <div className="flex flex-col items-start gap-[10px]">
+      <div className="flex flex-wrap items-center gap-[10px]">
+        <span className="text-sm text-black/60">Size</span>
+        {sizes.map((v) => (
+          <button
+            key={v.id}
+            type="button"
+            aria-pressed={chosen === v.id}
+            onClick={() => setVariantId(v.id)}
+            className={`rounded-full px-4 py-2 text-sm font-semibold ${chosen === v.id ? "bg-black text-white" : "bg-black/5 text-black"}`}
+          >
+            {v.size === "FREE_SIZE" ? "Free size" : v.size}
+          </button>
+        ))}
       </div>
+      <button type="button" className="self-start rounded-full bg-black px-[26px] py-2 text-center text-sm font-semibold !text-white transition-colors hover:bg-black/80 disabled:opacity-40" disabled={busy} onClick={() => void add()}>
+        {busy ? "Adding…" : "Add to cart"}
+      </button>
       {error && (
-        <p role="alert" className={styles.error} style={{ marginTop: 8 }}>
+        <p role="alert" className="rounded-lg bg-red-100 px-4 py-3 text-base text-red-800">
           {error}
         </p>
       )}
@@ -92,32 +93,32 @@ function RequestCard({ request, inCart }: { request: Customization; inCart: bool
   const usable = isUsable(request);
 
   return (
-    <li className={styles.card}>
-      <div className={styles.cardHeader}>
-        <Link href={`/p/${request.product.slug}`}>{request.product.name}</Link>
-        <span className={`${styles.pill} ${PILL[request.status]}`}>{STATUS_LABEL[request.status]}</span>
+    <li className="flex flex-col gap-[10px] rounded-2xl border border-black/10 bg-white p-[26px]">
+      <div className="flex flex-wrap items-center justify-between gap-[10px]">
+        <Link href={`/p/${request.product.slug}`} className="text-lg font-semibold">{request.product.name}</Link>
+        <span className={`rounded-full px-3 py-1 text-sm font-semibold ${PILL[request.status]}`}>{STATUS_LABEL[request.status]}</span>
       </div>
-      <p className={styles.muted}>Requested {formatOrderDate(request.createdAt)}</p>
+      <p className="text-sm text-black/60">Requested {formatOrderDate(request.createdAt)}</p>
 
-      <p className={styles.notes}>{request.notes}</p>
+      <p className="whitespace-pre-wrap text-base">{request.notes}</p>
 
       {request.images.length > 0 && (
-        <div className={styles.thumbs}>
+        <div className="flex flex-wrap gap-[10px]">
           {request.images.map((publicId, i) => {
             const src = cloudinaryImage(publicId, 160, 160);
             return src ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img key={publicId} src={src} alt={`Reference image ${i + 1}`} width={80} height={80} style={{ borderRadius: 6, objectFit: "cover" }} />
+              <img key={publicId} src={src} alt={`Reference image ${i + 1}`} width={80} height={80} className="rounded-lg object-cover" />
             ) : null;
           })}
         </div>
       )}
 
-      {request.status === "PENDING" && <p className={styles.muted}>We are reviewing your request and will email you when we reply.</p>}
+      {request.status === "PENDING" && <p className="text-sm text-black/60">We are reviewing your request and will email you when we reply.</p>}
 
       {request.status === "APPROVED" && request.finalPrice !== null && (
         <>
-          <div className={styles.quote}>
+          <div className="flex flex-col gap-1 rounded-2xl bg-black/5 p-[16px] text-base">
             <strong>{formatInr(request.finalPrice)} for one piece</strong>
             {request.leadTime !== null && <span>Made in about {request.leadTime} days</span>}
             {request.expiresAt && <span>{usable ? `Price valid until ${formatOrderDate(request.expiresAt)}` : "This price is no longer open"}</span>}
@@ -125,26 +126,26 @@ function RequestCard({ request, inCart }: { request: Customization; inCart: bool
           </div>
           {usable &&
             (inCart ? (
-              <p className={styles.muted}>
-                In your cart. <Link href="/cart">View cart</Link>
+              <p className="text-sm text-black/60">
+                In your cart. <Link href="/cart" className="font-semibold underline underline-offset-4 disabled:opacity-30">View cart</Link>
               </p>
             ) : (
               <AddToCartRow request={request} />
             ))}
-          {!usable && <p className={styles.muted}>This quote has been used in an order or has run out of time.</p>}
+          {!usable && <p className="text-sm text-black/60">This quote has been used in an order or has run out of time.</p>}
         </>
       )}
 
       {request.status === "EXPIRED" && (
-        <p className={styles.muted}>
-          This quote expired before it was bought. <Link href={`/p/${request.product.slug}`}>Send a new request</Link> from the product page.
+        <p className="text-sm text-black/60">
+          This quote expired before it was bought. <Link href={`/p/${request.product.slug}`} className="font-semibold underline underline-offset-4 disabled:opacity-30">Send a new request</Link> from the product page.
         </p>
       )}
 
       {request.status === "REJECTED" && (
-        <p className={styles.muted}>
+        <p className="text-sm text-black/60">
           We could not take this request{request.adminNotes ? `: ${request.adminNotes}` : "."} You are welcome to{" "}
-          <Link href={`/p/${request.product.slug}`}>send a new one</Link>.
+          <Link href={`/p/${request.product.slug}`} className="font-semibold underline underline-offset-4 disabled:opacity-30">send a new one</Link>.
         </p>
       )}
     </li>
@@ -167,15 +168,15 @@ export default function CustomizationList({ variant }: { variant: "account" | "c
 
   const inCart = new Set(quote.lines.flatMap((l) => (l.customizationId ? [l.customizationId] : [])));
 
-  if (query.isPending) return variant === "cart" ? null : <p className={styles.muted}>Loading your requests…</p>;
+  if (query.isPending) return variant === "cart" ? null : <p className="text-sm text-black/60">Loading your requests…</p>;
 
   if (query.isError) {
     return variant === "cart" ? null : (
       <div>
-        <p role="alert" className={styles.error}>
+        <p role="alert" className="rounded-lg bg-red-100 px-4 py-3 text-base text-red-800">
           We could not load your requests.
         </p>
-        <button type="button" className={styles.button} style={{ marginTop: 12 }} onClick={() => void query.refetch()}>
+        <button type="button" className="self-start rounded-full bg-black px-[26px] py-2 text-center text-sm font-semibold !text-white transition-colors hover:bg-black/80 disabled:opacity-40" onClick={() => void query.refetch()}>
           Try again
         </button>
       </div>
@@ -187,30 +188,30 @@ export default function CustomizationList({ variant }: { variant: "account" | "c
 
   if (items.length === 0) {
     return variant === "cart" ? null : (
-      <p className={styles.empty}>
-        You have not sent any customization requests yet. Open a customizable product and choose &quot;Request a quote&quot;. <Link href="/">Browse products</Link>
+      <p className="rounded-2xl border border-black/10 bg-white p-[26px] text-base text-black/60">
+        You have not sent any customization requests yet. Open a customizable product and choose &quot;Request a quote&quot;. <Link href="/" className="font-semibold underline underline-offset-4 disabled:opacity-30">Browse products</Link>
       </p>
     );
   }
 
   return (
-    <section aria-label="Customization requests">
-      {variant === "cart" && <h2>Your customization requests</h2>}
-      <ul className={styles.list}>
+    <section aria-label="Customization requests" className="font-[family-name:var(--yaldevi-font)] font-light text-black">
+      {variant === "cart" && <h2 className="mb-[26px] text-[1.618rem]">Your customization requests</h2>}
+      <ul className="m-0 flex list-none flex-col gap-[16px] p-0">
         {items.map((c) => (
           <RequestCard key={c.id} request={c} inCart={inCart.has(c.id)} />
         ))}
       </ul>
 
       {variant === "account" && data.totalPages > 1 && (
-        <div className={styles.pager}>
-          <button type="button" className={styles.linkButton} disabled={data.page <= 1} onClick={() => setPage((p) => p - 1)}>
+        <div className="mt-[26px] flex items-center justify-between gap-[16px]">
+          <button type="button" className="font-semibold underline underline-offset-4 disabled:opacity-30" disabled={data.page <= 1} onClick={() => setPage((p) => p - 1)}>
             ← Newer
           </button>
-          <span className={styles.muted}>
+          <span className="text-sm text-black/60">
             Page {data.page} of {data.totalPages}
           </span>
-          <button type="button" className={styles.linkButton} disabled={data.page >= data.totalPages} onClick={() => setPage((p) => p + 1)}>
+          <button type="button" className="font-semibold underline underline-offset-4 disabled:opacity-30" disabled={data.page >= data.totalPages} onClick={() => setPage((p) => p + 1)}>
             Older →
           </button>
         </div>

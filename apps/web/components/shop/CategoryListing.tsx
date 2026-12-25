@@ -55,23 +55,23 @@ function Chip({ href, active, label }: { href: string; active: boolean; label: s
 }
 
 type DropdownOption = { href: string; label: string; active: boolean };
-
-// Native <details> keeps this a server component, so no client file is needed
+  
 function Dropdown({ label, options }: { label: string; options: DropdownOption[] }) {
   const current = options.find((o) => o.active)?.label ?? label;
 
   return (
     <details name="filter" className="group relative">
-      <summary aria-label={`${label}: ${current}`} className="flex h-[42px] cursor-pointer list-none items-center justify-between gap-[10px] rounded-lg border border-black/10 bg-white px-4 text-base focus:outline-none focus-visible:border-black [&::-webkit-details-marker]:hidden">
+      <style>{"@keyframes drop { from { opacity: 0; transform: translateY(-8px); } }"}</style>
+      <summary aria-label={`${label}: ${current}`} className="flex h-[42px] cursor-pointer list-none items-center justify-between gap-[16px] rounded-full border border-black/10 bg-white px-4 text-base transition-colors hover:border-black focus:outline-none focus-visible:border-black [&::-webkit-details-marker]:hidden">
         <span className="truncate">{current}</span>
-        <svg className="h-2 w-3 shrink-0 transition-transform group-open:rotate-180" viewBox="0 0 12 8" fill="none" aria-hidden="true">
-          <path d="M1 1.5L6 6.5L11 1.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        <svg className="h-4 w-4 shrink-0 transition-transform duration-300 group-open:rotate-180" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <path d="M5 8l5 5 5-5" />
         </svg>
       </summary>
-      <ul className="absolute left-0 top-full z-30 mt-1 max-h-64 w-full list-none overflow-y-auto rounded-lg border border-black/10 bg-white p-1 shadow-lg">
+      <ul className="absolute left-0 top-full z-30 mt-2 flex w-max min-w-full animate-[drop_0.25s_ease-out] list-none flex-col gap-1 rounded-2xl border border-black/10 bg-white p-2 shadow-[0_8px_32px_rgba(0,0,0,0.12)] motion-reduce:animate-none">
         {options.map((option) => (
           <li key={option.label}>
-            <Link href={option.href} scroll={false} aria-current={option.active ? "true" : undefined} className={`block rounded-md px-3 py-2 ${option.active ? "bg-black font-semibold !text-white" : "text-black hover:bg-black/5"}`}>
+            <Link href={option.href} scroll={false} aria-current={option.active ? "true" : undefined} className={`block rounded-full px-4 py-2 text-base transition-colors ${option.active ? "bg-black font-semibold !text-white" : "text-black hover:bg-black/5"}`}>
               {option.label}
             </Link>
           </li>

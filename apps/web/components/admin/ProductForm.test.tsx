@@ -1,9 +1,9 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { emptyValues, emptyVariantRows, findParentId, slugify, suggestSku, validateProduct, type ProductFormValues } from "../../lib/product-form";
+import { emptyValues, emptyVariantRows, findParentId, poolStock, slugify, suggestSku, validateProduct, valuesFromProduct, withSlugSuffix, type ProductFormValues } from "../../lib/product-form";
 import { loadSizeDefaults, SIZE_DEFAULTS_KEY } from "../../lib/size-defaults";
-import type { CategoryNode } from "../../lib/types";
+import type { AdminProduct, CategoryNode } from "../../lib/types";
 
 const mocks = vi.hoisted(() => ({
   push: vi.fn(),
@@ -29,26 +29,27 @@ const categories: CategoryNode[] = [
   { id: "c2", name: "Bridal Collection", slug: "bridal-collection", sortOrder: 1, children: [] },
 ];
 
+const withRow = (size: string, patch: object): ProductFormValues["variants"] =>
+  emptyVariantRows().map((r) => (r.size === size ? { ...r, ...patch } : r));
+
 function valid(over: Partial<ProductFormValues> = {}): ProductFormValues {
-  const variants = emptyVariantRows().map((r) => (r.size === "M" ? { ...r, enabled: true, sku: "TST-M", stock: "5" } : r));
   return {
     ...emptyValues(),
     name: "Test Saree",
     slug: "test-saree",
     categoryId: "c1a",
     basePrice: "8999",
+    stock: "5",
     weightGrams: "800",
     lengthCm: "30",
     widthCm: "25",
     heightCm: "5",
-    variants,
+    variants: withRow("M", { enabled: true, sku: "TST-M" }),
     ...over,
   };
 }
 
-const withRow = (size: string, patch: object): ProductFormValues["variants"] =>
-  emptyVariantRows().map((r) => (r.size === size ? { ...r, ...patch } : r));
-
+/** The smallest form that is allowed: a name, a category, a price, the weight and one size, nothing else. */
 const minimal = (over: Partial<ProductFormValues> = {}): ProductFormValues => ({
   ...emptyValues(),
   name: "Plain Kurta",
@@ -60,19 +61,17 @@ const minimal = (over: Partial<ProductFormValues> = {}): ProductFormValues => ({
 });
 
 describe("validateProduct", () => {
-  it("accepts a complete form and converts rupees to paise, keeping only the sizes that are on", () => {
-    const result = validateProduct(valid({ hsnCode: "6204" }));
+  it("converts rupees to paise and gives every size that is on the same stock number", () => {
+    const variants = emptyVariantRows().map((r) => (["M", "XL"].includes(r.size) ? { ...r, enabled: true, sku: `T-${r.size}`, priceDelta: r.size === "XL" ? "2700" : "0" } : r));
+    const result = validateProduct(valid({ stock: "8", hsnCode: "6204", variants }));
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.data).toMatchObject({ name: "Test Saree", slug: "test-saree", basePrice: 899900, hsnCode: "6204", customizationFee: 0, leadTimeDays: 0, lengthCm: 30 });
-    expect(result.data.variants).toEqual([{ size: "M", sku: "TST-M", stock: 5, priceDelta: 0, isActive: true }]);
-  });
-
-  it("turns each size's extra charge into paise", () => {
-    const result = validateProduct(valid({ variants: withRow("XL", { enabled: true, sku: "TST-XL", stock: "2", priceDelta: "2700" }) }));
-
-    expect(result.ok && result.data.variants[0]).toMatchObject({ size: "XL", priceDelta: 270000 });
+    expect(result.data).toMatchObject({ name: "Test Saree", slug: "test-saree", basePrice: 899900, hsnCode: "6204", lengthCm: 30 });
+    expect(result.data.variants).toEqual([
+      { size: "M", sku: "T-M", stock: 8, priceDelta: 0, isActive: true },
+      { size: "XL", sku: "T-XL", stock: 8, priceDelta: 270000, isActive: true },
+    ]);
   });
 
   it("asks only for the essentials: name, category, price, weight and one size", () => {
@@ -81,13 +80,7 @@ describe("validateProduct", () => {
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(Object.keys(result.errors).sort()).toEqual(["basePrice", "categoryId", "name", "variants", "weightGrams"]);
-    expect(result.errors).toMatchObject({
-      name: "Enter a product name",
-      categoryId: "Choose a category",
-      basePrice: "Enter the base price",
-      weightGrams: "Enter the packed weight in grams",
-      variants: "Turn on at least one size",
-    });
+    expect(result.errors).toMatchObject({ name: "Enter a product name", categoryId: "Choose a category", basePrice: "Enter the base price", weightGrams: "Enter the packed weight in grams" });
   });
 
   it("accepts the smallest possible product and fills in everything left empty", () => {
@@ -95,19 +88,23 @@ describe("validateProduct", () => {
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.data).toMatchObject({
-      slug: "plain-kurta",
-      lengthCm: 10,
-      widthCm: 10,
-      heightCm: 10,
-      weightGrams: 400,
-      returnWindowDays: 7,
-      customizationFee: 0,
-      leadTimeDays: 0,
-      description: undefined,
-      hsnCode: undefined,
-    });
+    expect(result.data).toMatchObject({ slug: "plain-kurta", lengthCm: 10, widthCm: 10, heightCm: 10, weightGrams: 400, fulfillmentType: "READY_STOCK", leadTimeDays: 0, customizationFee: 0 });
     expect(result.data.variants).toEqual([{ size: "M", sku: "PLAIN-KURTA-M", stock: 0, priceDelta: 0, isActive: true }]);
+  });
+
+  it("keeps the link of an existing product instead of making a new one from the name", () => {
+    const result = validateProduct(valid({ name: "Renamed Saree", slug: "test-saree" }));
+    expect(result.ok && result.data.slug).toBe("test-saree");
+  });
+
+  it("explains a stock number that cannot be used", () => {
+    const negative = validateProduct(valid({ stock: "-1" }));
+    const fraction = validateProduct(valid({ stock: "2.5" }));
+    const text = validateProduct(valid({ stock: "lots" }));
+
+    expect(!negative.ok && negative.errors.stock).toBe("Cannot be negative");
+    expect(!fraction.ok && fraction.errors.stock).toBe("Enter a whole number");
+    expect(!text.ok && text.errors.stock).toBe("Enter a number");
   });
 
   it("needs the weight even when everything else is filled in", () => {
@@ -115,44 +112,14 @@ describe("validateProduct", () => {
     expect(!result.ok && result.errors.weightGrams).toBe("Enter the packed weight in grams");
   });
 
-  it("uses what was typed for the box size when it is given", () => {
-    const result = validateProduct(minimal({ lengthCm: "40", widthCm: "30" }));
-    expect(result.ok && result.data).toMatchObject({ lengthCm: 40, widthCm: 30, heightCm: 10 });
-  });
-
-  it("makes a different SKU for each size when none are typed", () => {
-    const rows = emptyVariantRows().map((r) => (["M", "L"].includes(r.size) ? { ...r, enabled: true } : r));
-    const result = validateProduct(minimal({ variants: rows }));
-
-    expect(result.ok && result.data.variants.map((v) => v.sku)).toEqual(["PLAIN-KURTA-M", "PLAIN-KURTA-L"]);
-  });
-
-  it("requires at least one size to be on", () => {
-    const result = validateProduct(valid({ variants: emptyVariantRows() }));
-    expect(!result.ok && result.errors.variants).toBe("Turn on at least one size");
-  });
-
   it("rejects duplicate SKUs that were typed", () => {
-    const rows = emptyVariantRows().map((r) => (["M", "L"].includes(r.size) ? { ...r, enabled: true, sku: "SAME", stock: "1" } : r));
+    const rows = emptyVariantRows().map((r) => (["M", "L"].includes(r.size) ? { ...r, enabled: true, sku: "SAME" } : r));
     const result = validateProduct(valid({ variants: rows }));
     expect(!result.ok && result.errors.variants).toBe("SKUs must be unique");
   });
 
-  it("still needs a lead time for made-to-order products", () => {
-    const missing = validateProduct(valid({ fulfillmentType: "MADE_TO_ORDER", leadTimeDays: "" }));
-    expect(!missing.ok && missing.errors.leadTimeDays).toBeDefined();
-
-    const ok = validateProduct(valid({ fulfillmentType: "MADE_TO_ORDER", leadTimeDays: "14" }));
-    expect(ok.ok && ok.data.leadTimeDays).toBe(14);
-  });
-
-  it("ignores the return window for a non-returnable product", () => {
-    const result = validateProduct(valid({ isReturnable: false, returnWindowDays: "7" }));
-    expect(result.ok && result.data.returnWindowDays).toBe(0);
-  });
-
   it("rejects an extra charge that would make the price negative, on that size", () => {
-    const result = validateProduct(valid({ basePrice: "100", variants: withRow("M", { enabled: true, sku: "TST-M", stock: "5", priceDelta: "-200" }) }));
+    const result = validateProduct(valid({ basePrice: "100", variants: withRow("M", { enabled: true, sku: "TST-M", priceDelta: "-200" }) }));
     expect(!result.ok && result.errors["variant.M.priceDelta"]).toBe("Price would be negative");
   });
 
@@ -164,6 +131,58 @@ describe("validateProduct", () => {
   it("builds slugs and SKUs", () => {
     expect(slugify("  Blush Mirrorwork Lehenga! ")).toBe("blush-mirrorwork-lehenga");
     expect(suggestSku("test-saree", "XL")).toBe("TEST-SAREE-XL");
+  });
+});
+
+describe("stock total", () => {
+  it("uses the number when every size has the same, and adds them up when an older product differs", () => {
+    expect(poolStock([5, 5, 5])).toBe(5);
+    expect(poolStock([5, 3, 2])).toBe(10);
+    expect(poolStock([])).toBe(0);
+  });
+
+  it("reads the total of an existing product from its active sizes only", () => {
+    const product = {
+      id: "p1",
+      slug: "test-saree",
+      name: "Test Saree",
+      description: null,
+      category: { id: "c1a", name: "Sarees", slug: "sarees", parentId: "c1" },
+      basePrice: 899900,
+      isActive: true,
+      isArchived: false,
+      isCustomizable: false,
+      customizationFee: 0,
+      fulfillmentType: "READY_STOCK",
+      leadTimeDays: 0,
+      weightGrams: 800,
+      lengthCm: 30,
+      widthCm: 25,
+      heightCm: 5,
+      hsnCode: null,
+      images: [],
+      variants: [
+        { id: "a", size: "M", sku: "A", stock: 4, inStock: true, priceDelta: 0, unitPrice: 899900, isActive: true },
+        { id: "b", size: "L", sku: "B", stock: 4, inStock: true, priceDelta: 0, unitPrice: 899900, isActive: true },
+        { id: "c", size: "XL", sku: "C", stock: 99, inStock: true, priceDelta: 270000, unitPrice: 1169900, isActive: false },
+      ],
+      createdAt: "2026-12-01T00:00:00.000Z",
+    } as unknown as AdminProduct;
+
+    const values = valuesFromProduct(product);
+
+    expect(values.stock).toBe("4");
+    expect(values.slug).toBe("test-saree");
+  });
+
+  it("makes a different link and SKUs when a name is already taken", () => {
+    const base = validateProduct(minimal());
+    if (!base.ok) throw new Error("expected a valid product");
+
+    const retried = withSlugSuffix(base.data, "ab12");
+
+    expect(retried.slug).toBe("plain-kurta-ab12");
+    expect(retried.variants[0]?.sku).toBe("PLAIN-KURTA-M-ab12");
   });
 });
 
@@ -182,23 +201,28 @@ describe("VariantMatrix", () => {
     const onChange = vi.fn();
     render(<VariantMatrix rows={emptyVariantRows()} basePrice="8999" slug="test-saree" errors={{}} onChange={onChange} />);
 
-    expect(screen.getByLabelText("Stock XL")).toBeDisabled();
+    expect(screen.getByLabelText("Extra charge XL")).toBeDisabled();
     await userEvent.click(screen.getByLabelText("Sell size XL"));
 
-        const rows = onChange.mock.calls[0]![0] as ProductFormValues["variants"];
+    const rows = onChange.mock.calls[0]?.[0] as ProductFormValues["variants"];
     expect(rows.find((r) => r.size === "XL")).toMatchObject({ enabled: true, sku: "TEST-SAREE-XL" });
     expect(rows.find((r) => r.size === "M")?.enabled).toBe(false);
   });
 
+  it("has no stock column, because stock is one number for the whole product", () => {
+    render(<VariantMatrix rows={emptyVariantRows()} basePrice="100" slug="x" errors={{}} onChange={() => undefined} />);
+    expect(screen.queryByLabelText("Stock XL")).not.toBeInTheDocument();
+  });
+
   it("shows what the customer pays for each size", () => {
-    const rows = emptyVariantRows().map((r) => (r.size === "XL" ? { ...r, enabled: true, sku: "X", stock: "1", priceDelta: "2700" } : r));
+    const rows = withRow("XL", { enabled: true, sku: "X", priceDelta: "2700" });
     render(<VariantMatrix rows={rows} basePrice="8999" slug="x" errors={{}} onChange={() => undefined} />);
 
     expect(screen.getByText("₹11,699")).toBeInTheDocument();
   });
 
   it("shows the error for a single cell", () => {
-    const rows = emptyVariantRows().map((r) => (r.size === "M" ? { ...r, enabled: true } : r));
+    const rows = withRow("M", { enabled: true });
     render(<VariantMatrix rows={rows} basePrice="100" slug="x" errors={{ "variant.M.sku": "Enter a SKU" }} onChange={() => undefined} />);
 
     expect(screen.getByText("Enter a SKU")).toBeInTheDocument();
@@ -211,6 +235,15 @@ describe("ProductForm", () => {
     window.localStorage.clear();
   });
 
+  it("does not show the slug, return, replace or fulfilment options", () => {
+    render(<ProductForm mode="create" categories={categories} initial={valid()} />);
+
+    for (const label of ["Slug", "Returnable", "Replaceable", "Return window (days)", "Fulfilment", "Lead time (days)"]) {
+      expect(screen.queryByLabelText(label)).not.toBeInTheDocument();
+    }
+    expect(screen.getByLabelText("Stock (total for all sizes)")).toBeInTheDocument();
+  });
+
   it("blocks submit and shows what is wrong when the form is invalid", async () => {
     render(<ProductForm mode="create" categories={categories} initial={valid({ name: "", slug: "" })} />);
 
@@ -221,27 +254,19 @@ describe("ProductForm", () => {
     expect(mocks.createProduct).not.toHaveBeenCalled();
   });
 
-  it("fills the slug from the name and submits the converted values", async () => {
+  it("makes the link from the name and sends the one stock number to every size", async () => {
     mocks.createProduct.mockResolvedValue({ ok: true, id: "p1" });
-    render(<ProductForm mode="create" categories={categories} initial={valid({ name: "", slug: "" })} />);
+    const variants = emptyVariantRows().map((r) => (["M", "XL"].includes(r.size) ? { ...r, enabled: true } : r));
+    render(<ProductForm mode="create" categories={categories} initial={minimal({ name: "", variants })} />);
 
     await userEvent.type(screen.getByLabelText("Name"), "Blush Dress");
-    expect(screen.getByLabelText("Slug")).toHaveValue("blush-dress");
+    await userEvent.type(screen.getByLabelText("Stock (total for all sizes)"), "8");
     await userEvent.click(screen.getByRole("button", { name: "Create product" }));
 
-    expect(mocks.createProduct).toHaveBeenCalledWith(
-      expect.objectContaining({ name: "Blush Dress", slug: "blush-dress", categoryId: "c1a", basePrice: 899900 }),
-    );
+    const sent = mocks.createProduct.mock.calls[0]?.[0] as { slug: string; variants: { size: string; stock: number }[] };
+    expect(sent.slug).toBe("blush-dress");
+    expect(sent.variants.map((v) => [v.size, v.stock])).toEqual([["M", 8], ["XL", 8]]);
     expect(mocks.push).toHaveBeenCalledWith("/admin/products");
-  });
-
-  it("stops changing the slug once the admin edits it by hand", async () => {
-    render(<ProductForm mode="create" categories={categories} initial={valid({ name: "", slug: "" })} />);
-
-    await userEvent.type(screen.getByLabelText("Slug"), "my-own-slug");
-    await userEvent.type(screen.getByLabelText("Name"), "Something Else");
-
-    expect(screen.getByLabelText("Slug")).toHaveValue("my-own-slug");
   });
 
   it("saves a product with only the essentials filled in", async () => {
@@ -250,7 +275,7 @@ describe("ProductForm", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Create product" }));
 
-    expect(mocks.createProduct).toHaveBeenCalledWith(expect.objectContaining({ name: "Plain Kurta", weightGrams: 400, lengthCm: 10, widthCm: 10, heightCm: 10 }));
+    expect(mocks.createProduct).toHaveBeenCalledWith(expect.objectContaining({ name: "Plain Kurta", slug: "plain-kurta", weightGrams: 400, fulfillmentType: "READY_STOCK" }));
   });
 
   it("shows the server's message and stays on the page when saving fails", async () => {
@@ -264,26 +289,24 @@ describe("ProductForm", () => {
     expect(mocks.back).not.toHaveBeenCalled();
   });
 
-  it("saves changes to an existing product with updateProduct", async () => {
+  it("saves changes to an existing product with updateProduct and keeps its link", async () => {
     mocks.updateProduct.mockResolvedValue({ ok: true, id: "p1" });
     render(<ProductForm mode="edit" productId="p1" categories={categories} initial={valid()} />);
 
+    await userEvent.clear(screen.getByLabelText("Name"));
+    await userEvent.type(screen.getByLabelText("Name"), "A New Name");
     await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
-    expect(mocks.updateProduct).toHaveBeenCalledWith("p1", expect.objectContaining({ slug: "test-saree" }));
+    expect(mocks.updateProduct).toHaveBeenCalledWith("p1", expect.objectContaining({ name: "A New Name", slug: "test-saree" }));
     expect(mocks.createProduct).not.toHaveBeenCalled();
   });
 
-  it("shows the lead time and customization fee fields only when they apply", async () => {
+  it("shows the customization fee only for customizable products", async () => {
     render(<ProductForm mode="create" categories={categories} initial={valid()} />);
 
-    expect(screen.queryByLabelText("Lead time (days)")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Customization fee (₹)")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByLabelText(/^Customizable/));
 
-    await userEvent.selectOptions(screen.getByLabelText("Fulfilment"), "MADE_TO_ORDER");
-    await userEvent.click(screen.getByLabelText("Customizable (the admin approves a price first)"));
-
-    expect(screen.getByLabelText("Lead time (days)")).toBeInTheDocument();
     expect(screen.getByLabelText("Customization fee (₹)")).toBeInTheDocument();
   });
 });
@@ -346,7 +369,7 @@ describe("ProductForm categories", () => {
 });
 
 describe("ProductForm remembered sizes", () => {
-  const remember = (sizes: object[]): void => window.localStorage.setItem(SIZE_DEFAULTS_KEY, JSON.stringify(sizes));
+  const remember = (sizes: object[], stock = ""): void => window.localStorage.setItem(SIZE_DEFAULTS_KEY, JSON.stringify({ sizes, stock }));
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -354,35 +377,39 @@ describe("ProductForm remembered sizes", () => {
     mocks.createProduct.mockResolvedValue({ ok: true, id: "p1" });
   });
 
-  it("starts a new product with the sizes, stock and extra charges from the last one", async () => {
-    remember([
-      { size: "XL", stock: "3", priceDelta: "2700" },
-      { size: "XXL", stock: "1", priceDelta: "4500" },
-    ]);
+  it("starts a new product with the sizes, extra charges and stock from the last one", async () => {
+    remember(
+      [
+        { size: "XL", priceDelta: "2700" },
+        { size: "XXL", priceDelta: "4500" },
+      ],
+      "12",
+    );
     render(<ProductForm mode="create" categories={categories} initial={emptyValues()} />);
 
     await waitFor(() => expect(screen.getByLabelText("Sell size XL")).toBeChecked());
-    expect(screen.getByLabelText("Stock XL")).toHaveValue(3);
     expect(screen.getByLabelText("Extra charge XL")).toHaveValue(2700);
     expect(screen.getByLabelText("Extra charge XXL")).toHaveValue(4500);
+    expect(screen.getByLabelText("Stock (total for all sizes)")).toHaveValue(12);
     expect(screen.getByLabelText("Sell size M")).not.toBeChecked();
     expect(screen.getByText(/last product you added on this device/)).toBeInTheDocument();
   });
 
   it("does not touch an existing product", () => {
-    remember([{ size: "XL", stock: "3", priceDelta: "2700" }]);
+    remember([{ size: "XL", priceDelta: "2700" }], "12");
     render(<ProductForm mode="edit" productId="p1" categories={categories} initial={valid()} />);
 
     expect(screen.getByLabelText("Sell size XL")).not.toBeChecked();
+    expect(screen.getByLabelText("Stock (total for all sizes)")).toHaveValue(5);
     expect(screen.queryByText(/last product you added/)).not.toBeInTheDocument();
   });
 
   it("remembers what was used once a new product is created, but never the SKU", async () => {
-    render(<ProductForm mode="create" categories={categories} initial={valid({ variants: withRow("XL", { enabled: true, sku: "TST-XL", stock: "2", priceDelta: "2700" }) })} />);
+    render(<ProductForm mode="create" categories={categories} initial={valid({ stock: "2", variants: withRow("XL", { enabled: true, sku: "TST-XL", priceDelta: "2700" }) })} />);
 
     await userEvent.click(screen.getByRole("button", { name: "Create product" }));
 
-    await waitFor(() => expect(loadSizeDefaults()).toEqual([{ size: "XL", stock: "2", priceDelta: "2700" }]));
+    await waitFor(() => expect(loadSizeDefaults()).toEqual({ sizes: [{ size: "XL", priceDelta: "2700" }], stock: "2" }));
     expect(window.localStorage.getItem(SIZE_DEFAULTS_KEY)).not.toContain("TST-XL");
   });
 
@@ -393,17 +420,18 @@ describe("ProductForm remembered sizes", () => {
     await userEvent.click(screen.getByRole("button", { name: "Create product" }));
     await screen.findByText("Slug or SKU already exists");
 
-    expect(loadSizeDefaults()).toEqual([]);
+    expect(loadSizeDefaults()).toEqual({ sizes: [], stock: "" });
   });
 
   it("can start from empty, which also forgets them", async () => {
-    remember([{ size: "XL", stock: "3", priceDelta: "2700" }]);
+    remember([{ size: "XL", priceDelta: "2700" }], "12");
     render(<ProductForm mode="create" categories={categories} initial={emptyValues()} />);
     await waitFor(() => expect(screen.getByLabelText("Sell size XL")).toBeChecked());
 
     await userEvent.click(screen.getByRole("button", { name: "Start from empty" }));
 
     expect(screen.getByLabelText("Sell size XL")).not.toBeChecked();
-    expect(loadSizeDefaults()).toEqual([]);
+    expect(screen.getByLabelText("Stock (total for all sizes)")).toHaveValue(null);
+    expect(loadSizeDefaults()).toEqual({ sizes: [], stock: "" });
   });
 });

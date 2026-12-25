@@ -36,7 +36,6 @@ export default function VariantMatrix({ rows, basePrice, slug, errors, onChange 
             <th>Sell</th>
             <th>Size</th>
             <th>SKU</th>
-            <th>Stock</th>
             <th>Extra charge (₹)</th>
             <th>Customer pays</th>
           </tr>
@@ -66,19 +65,6 @@ export default function VariantMatrix({ rows, basePrice, slug, errors, onChange 
                     onChange={(e) => update(row.size, { sku: e.target.value })}
                   />
                   {error("sku") && <span className={styles.error}>{error("sku")}</span>}
-                </td>
-                <td>
-                  <input
-                    type="number"
-                    min={0}
-                    step={1}
-                    className={styles.input}
-                    aria-label={`Stock ${row.size}`}
-                    value={row.stock}
-                    disabled={!row.enabled}
-                    onChange={(e) => update(row.size, { stock: e.target.value })}
-                  />
-                  {error("stock") && <span className={styles.error}>{error("stock")}</span>}
                 </td>
                 <td>
                   <input
