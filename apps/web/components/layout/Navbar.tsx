@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { motion } from "framer-motion";
 
 type NavbarTheme = "dark" | "light";
 
@@ -148,7 +149,10 @@ export default function Navbar({ theme = "light" }: NavbarProps) {
         ref={headerRef}
         className="absolute left-1/2 top-5 z-50 w-[90%] max-w-[1400px] -translate-x-1/2"
       >
-        <nav
+        <motion.nav
+          initial={{ opacity: 0, y: -40 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 1.8, ease: [0.76, 0, 0.24, 1] }}
           className={`
             relative flex h-[82px] items-center
             justify-between
@@ -267,7 +271,7 @@ export default function Navbar({ theme = "light" }: NavbarProps) {
               </Link>
             </div>
           </div>
-        </nav>
+        </motion.nav>
 
         <div
           aria-hidden={!dropdownOpen}

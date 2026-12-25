@@ -5,6 +5,7 @@ import Footer from "../components/layout/Footer";
 import ShopProviders from "../components/shop/ShopProviders";
 import "./globals.css";
 import { LegalModalProvider } from "../components/legal/LegalModal";
+import SmoothScroll from "../components/layout/SmoothScroll";
 
 const joan = localFont({
   src: "../public/fonts/Joan-Regular.ttf",
@@ -76,12 +77,14 @@ export default function RootLayout({
         <body
           className={`${joan.variable} ${yaldevi.variable} ${lindenHill.variable}`}
         >
-          <ShopProviders>
-            <LegalModalProvider>
-              {children}
-              <Footer />
-            </LegalModalProvider>
-          </ShopProviders>
+          <SmoothScroll>
+            <ShopProviders>
+              <LegalModalProvider>
+                {children}
+                <Footer />
+              </LegalModalProvider>
+            </ShopProviders>
+          </SmoothScroll>
         </body>
       </html>
     </ClerkProvider>

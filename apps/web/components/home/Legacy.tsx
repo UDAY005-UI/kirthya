@@ -1,5 +1,6 @@
 "use client";
 
+import { animate as tween, motion, useInView } from "framer-motion";
 import { useCallback, useEffect, useRef, useState } from "react";
 import ProductCard from "../ProductCard";
 
@@ -45,15 +46,14 @@ const COUNT = products.length;
 const HALF = COUNT / 2;
 const GAP = 12;
 const MAX_SCALE = 1;
-// Scale at distance 0, 1, 2 from the center, and at the wrap point.
 const STOPS = [
     { at: 0, scale: 1 },
     { at: 1, scale: 0.73 },
     { at: 2, scale: 0.48 },
     { at: HALF, scale: 0.42 },
 ];
+const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
-// Position of a card relative to the center, wrapped into [-HALF, HALF).
 const getOffset = (index: number, position: number) =>
     ((((index + position + HALF) % COUNT) + COUNT) % COUNT) - HALF;
 
@@ -87,6 +87,7 @@ const getX = (offset: number, cardWidth: number) => {
 };
 
 export default function Legacy() {
+    const sectionRef = useRef<HTMLElement>(null);
     const carouselRef = useRef<HTMLDivElement>(null);
     const positionRef = useRef(0);
     const targetRef = useRef(0);
@@ -96,6 +97,22 @@ export default function Legacy() {
 
     const [position, setPosition] = useState(0);
     const [cardWidth, setCardWidth] = useState(0);
+    const [spread, setSpread] = useState(0);
+
+    const entered = useInView(sectionRef, { once: true, amount: 0.35 });
+
+    useEffect(() => {
+        if (!entered) return;
+
+        const controls = tween(0, 1, {
+            duration: 1.6,
+            delay: 0.6,
+            ease: EASE,
+            onUpdate: setSpread,
+        });
+
+        return () => controls.stop();
+    }, [entered]);
 
     const animate = useCallback(() => {
         if (animationRef.current !== null) return;
@@ -118,7 +135,6 @@ export default function Legacy() {
         animationRef.current = requestAnimationFrame(tick);
     }, []);
 
-    // Distance in pixels that moves the carousel by one card.
     const getStep = useCallback(
         () => (cardWidth ? getX(1, cardWidth) : 300),
         [cardWidth]
@@ -135,7 +151,6 @@ export default function Legacy() {
                 "[data-product-card]"
             )?.firstElementChild as HTMLElement | null | undefined;
 
-            // offsetWidth ignores transforms, so this is the full-size width.
             if (card) setCardWidth(card.offsetWidth);
         };
 
@@ -155,7 +170,6 @@ export default function Legacy() {
                     ? event.deltaY
                     : event.deltaX;
 
-            // Leave normal vertical page scrolling alone.
             if (
                 !event.shiftKey &&
                 Math.abs(event.deltaX) <= Math.abs(event.deltaY)
@@ -220,69 +234,88 @@ export default function Legacy() {
     };
 
     return (
-        <section className="w-full page-container overflow-hidden bg-[#EBE9DF] py-8 md:py-12">
+        <section ref={sectionRef} className="w-full page-container overflow-hidden bg-[#EBE9DF] py-8 md:py-12">
 
-            {/* Top Heading */}
             <div className="mb-10 flex flex-col items-center text-center md:mb-12">
 
-                <h1 className="font-joan text-3xl tracking-[0.16em] text-[#292929] md:text-4xl">
+                <motion.h1
+                    className="font-joan text-3xl tracking-[0.16em] text-[#292929] md:text-4xl"
+                    initial={{ opacity: 0, y: 40, letterSpacing: "0.4em" }}
+                    animate={entered ? { opacity: 1, y: 0, letterSpacing: "0.16em" } : undefined}
+                    transition={{ duration: 1.2, ease: EASE }}
+                >
                     KIRTHYA
-                </h1>
+                </motion.h1>
 
-                <h2 className="mt-5 font-linden text-lg tracking-[0.22em] text-[#292929] md:text-2xl">
+                <motion.h2
+                    className="mt-5 font-linden text-lg tracking-[0.22em] text-[#292929] md:text-2xl"
+                    initial={{ opacity: 0, y: 26 }}
+                    animate={entered ? { opacity: 1, y: 0 } : undefined}
+                    transition={{ duration: 1, delay: 0.25, ease: EASE }}
+                >
                     CLASSIC LEGACY
-                </h2>
+                </motion.h2>
 
             </div>
 
-            {/* Circular Product Carousel */}
-            <div
-                ref={carouselRef}
-                onPointerDown={handlePointerDown}
-                onPointerMove={handlePointerMove}
-                onPointerUp={handlePointerEnd}
-                onPointerCancel={handlePointerEnd}
-                onDragStart={(event) => event.preventDefault()}
-                className="grid w-full cursor-grab touch-pan-y select-none grid-cols-1 items-center justify-items-center overflow-x-clip active:cursor-grabbing"
+            <motion.div
+                initial={{ opacity: 0, y: 80, scale: 0.92 }}
+                animate={entered ? { opacity: 1, y: 0, scale: 1 } : undefined}
+                transition={{ duration: 1.1, delay: 0.2, ease: EASE }}
             >
+                <div
+                    ref={carouselRef}
+                    onPointerDown={handlePointerDown}
+                    onPointerMove={handlePointerMove}
+                    onPointerUp={handlePointerEnd}
+                    onPointerCancel={handlePointerEnd}
+                    onDragStart={(event) => event.preventDefault()}
+                    className="grid w-full cursor-grab touch-pan-y select-none grid-cols-1 items-center justify-items-center overflow-x-clip active:cursor-grabbing"
+                >
 
-                {products.map((product, index) => {
-                    const offset = getOffset(index, position);
-                    const distance = Math.abs(offset);
+                    {products.map((product, index) => {
+                        const offset = getOffset(index, position);
+                        const distance = Math.abs(offset);
+                        const x = getX(offset, cardWidth) * spread;
+                        const scale = 1 + (getScale(distance) - 1) * spread;
 
-                    return (
-                        <div
-                            key={product.id}
-                            data-product-card
-                            className="flex items-center justify-center [grid-area:1/1]"
-                            style={{
-                                transform: `translateX(${getX(offset, cardWidth)}px) scale(${getScale(distance)})`,
-                                zIndex: Math.round(100 - distance * 10),
-                                // Fades only while a card jumps from one end to the other.
-                                opacity: Math.min(1, (HALF - distance) * 2),
-                            }}
-                        >
-                            <ProductCard
-                                name={product.name}
-                                price={product.price}
-                                fabric={product.fabric}
-                                image={product.image}
-                                scale={MAX_SCALE}
-                            />
-                        </div>
-                    );
-                })}
+                        return (
+                            <div
+                                key={product.id}
+                                data-product-card
+                                className="flex items-center justify-center [grid-area:1/1]"
+                                style={{
+                                    transform: `translateX(${x}px) scale(${scale})`,
+                                    zIndex: Math.round(100 - distance * 10),
+                                    opacity: Math.min(1, (HALF - distance) * 2),
+                                }}
+                            >
+                                <ProductCard
+                                    name={product.name}
+                                    price={product.price}
+                                    fabric={product.fabric}
+                                    image={product.image}
+                                    scale={MAX_SCALE}
+                                />
+                            </div>
+                        );
+                    })}
 
-            </div>
+                </div>
+            </motion.div>
 
-            {/* Bottom Description */}
-            <div className="mx-auto mt-10 max-w-180 px-6 text-center md:mt-12">
+            <motion.div
+                className="mx-auto mt-10 max-w-180 px-6 text-center md:mt-12"
+                initial={{ opacity: 0, y: 26 }}
+                animate={entered ? { opacity: 1, y: 0 } : undefined}
+                transition={{ duration: 1, delay: 1.4, ease: EASE }}
+            >
 
                 <p className="font-yaldevi font-light text-sm leading-loose tracking-[0.12em] text-[#292929] md:text-lg">
                     Discover pieces that celebrate the beauty of tradition and the art of refined dressing.
                 </p>
 
-            </div>
+            </motion.div>
 
         </section>
     );
