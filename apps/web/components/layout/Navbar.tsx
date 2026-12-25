@@ -33,55 +33,22 @@ const SPECIAL_COLLECTIONS = [
   { label: "SIGNATURE COLLECTION", href: "/signature-collection" },
 ];
 
-const THEMES = {
-  light: {
-    navBorder: "md:border-white/25",
-    navBg: "md:bg-transparent",
-    navGlass:
-      "md:shadow-[0_4px_25px_rgba(0,0,0,0.08)] md:backdrop-blur-sm",
-    pillBorder: "border-white/35",
-    pillHover: "hover:border-white/70 hover:bg-white/10",
-    pillActive: "border-white/70 bg-white/10",
-    pillText: "text-[#EBE9DF]!",
-    panel: "border-white/25 bg-black/35 text-[#EBE9DF]",
-    panelGlass: "shadow-[0_4px_25px_rgba(0,0,0,0.08)] backdrop-blur-md",
-    divider: "border-white/50",
-    itemHover: "hover:opacity-60",
-    drawer: "border-white/25 bg-[#2b2a1f]/70 text-[#EBE9DF]",
-    drawerLine: "border-white/30",
-    logo: "/logo.png",
-    cart: "/cart.png",
-    account: "/account.png",
-    sidebar: "/sidebar.png",
-    closeStroke: "#EBE9DF",
-  },
-  dark: {
-    navBorder: "md:border-white/40",
-    navBg: "md:bg-[#6b6455]/20",
-    navGlass:
-      "md:shadow-[0_8px_32px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,0.7),inset_0_-1px_0_rgba(255,255,255,0.2),inset_0_0_24px_rgba(255,255,255,0.18)] md:backdrop-blur-xl md:backdrop-saturate-150",
-    pillBorder: "border-white/30",
-    pillHover: "hover:border-white/80 hover:bg-white/15",
-    pillActive: "border-white/80 bg-white/15",
-    pillText: "text-[#292929]!",
-    panel: "border-white/40 bg-[#6b6455]/30 text-[#1f1f1f]",
-    panelGlass:
-      "shadow-[0_8px_32px_rgba(0,0,0,0.15),inset_0_1px_0_rgba(255,255,255,0.65),inset_0_-1px_0_rgba(255,255,255,0.2),inset_0_0_30px_rgba(255,255,255,0.15)] backdrop-blur-xl backdrop-saturate-150",
-    divider: "border-black/30",
-    itemHover: "hover:opacity-60",
-    drawer:
-      "border-white/40 bg-[#6b6455]/40 text-[#1f1f1f] shadow-[inset_0_1px_0_rgba(255,255,255,0.6),inset_0_0_30px_rgba(255,255,255,0.12)]",
-    drawerLine: "border-white/35",
-    logo: "/logo-2.png",
-    cart: "/cart-2.png",
-    account: "/account-2.png",
-    sidebar: "/sidebar-2.png",
-    closeStroke: "#292929",
-  },
-} as const;
+const THEME = {
+  pillText: "text-[#EBE9DF]!",
+  panel: "border-white/25 bg-black/25 text-[#EBE9DF]",
+  divider: "border-white/50",
+  itemHover: "hover:opacity-60",
+  drawer: "border-white/25 bg-black/25 text-[#EBE9DF]",
+  drawerLine: "border-white/30",
+  logo: "/logo.png",
+  cart: "/cart.png",
+  account: "/account.png",
+  sidebar: "/sidebar.png",
+  closeStroke: "#EBE9DF",
+};
 
-export default function Navbar({ theme = "light" }: NavbarProps) {
-  const t = THEMES[theme];
+export default function Navbar(_props: NavbarProps) {
+  const t = THEME;
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
@@ -153,16 +120,7 @@ export default function Navbar({ theme = "light" }: NavbarProps) {
           initial={{ opacity: 0, y: -40 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 1.8, ease: [0.76, 0, 0.24, 1] }}
-          className={`
-            relative flex h-[82px] items-center
-            justify-between
-            md:rounded-full
-            md:border ${t.navBorder}
-            ${t.navBg}
-            px-6 sm:px-8 md:px-10
-            md:shadow-[0_4px_25px_rgba(0,0,0,0.08)]
-            md:backdrop-blur-sm
-          `}
+          className="relative flex h-[82px] items-center justify-between rounded-full border border-white/25 bg-black/25 px-6 shadow-[0_8px_32px_rgba(0,0,0,0.08),inset_0_1px_0_rgba(255,255,255,0.25)] backdrop-blur-xl backdrop-saturate-150 sm:px-8 md:px-10"
         >
           <div className="flex flex-1 items-center justify-start">
             <button
@@ -220,19 +178,7 @@ export default function Navbar({ theme = "light" }: NavbarProps) {
               aria-haspopup="true"
               aria-expanded={dropdownOpen}
               onClick={() => setDropdownOpen((prev) => !prev)}
-              className={`
-                hidden md:block
-                whitespace-nowrap
-                rounded-full
-                border ${dropdownOpen ? t.pillActive : t.pillBorder}
-                px-10 py-3.5
-                text-[17px] font-normal
-                tracking-[0.16em]
-                ${t.pillText}
-                transition-all duration-300
-                ${t.pillHover}
-                font-linden
-              `}
+              className={`hidden whitespace-nowrap px-10 py-3.5 font-linden text-[17px] font-normal tracking-[0.16em] transition-opacity duration-300 md:block ${t.pillText} ${t.itemHover}`}
             >
               OUR COLLECTIONS
             </button>
@@ -275,19 +221,11 @@ export default function Navbar({ theme = "light" }: NavbarProps) {
 
         <div
           aria-hidden={!dropdownOpen}
-          className={`
-            absolute left-0 right-0 top-full mt-3 hidden md:block
-            rounded-[40px] border ${t.panel}
-            px-14 py-10
-            shadow-[0_4px_25px_rgba(0,0,0,0.08)]
-            backdrop-blur-md
-            transition-all duration-300
-            ${
-              dropdownOpen
-                ? "visible translate-y-0 opacity-100"
-                : "invisible -translate-y-2 opacity-0"
-            }
-          `}
+          className={`absolute left-0 right-0 top-full mt-3 hidden rounded-[40px] border px-14 py-10 shadow-[0_4px_25px_rgba(0,0,0,0.04)] backdrop-blur-md transition-all duration-300 md:block ${t.panel} ${
+            dropdownOpen
+              ? "visible translate-y-0 opacity-100"
+              : "invisible -translate-y-2 opacity-0"
+          }`}
         >
           <div className="grid grid-cols-[1fr_1fr_1.3fr] gap-10 font-linden">
             <div className="flex flex-col items-center">
@@ -363,22 +301,12 @@ export default function Navbar({ theme = "light" }: NavbarProps) {
       <div
         onClick={() => setDrawerOpen(false)}
         aria-hidden="true"
-        className={`
-          fixed inset-0 z-[60] bg-black/30 md:hidden
-          transition-opacity duration-300
-          ${drawerOpen ? "opacity-100" : "pointer-events-none opacity-0"}
-        `}
+        className={`fixed inset-0 z-[60] bg-black/30 transition-opacity duration-300 md:hidden ${drawerOpen ? "opacity-100" : "pointer-events-none opacity-0"}`}
       />
 
       <aside
         aria-hidden={!drawerOpen}
-        className={`
-          fixed bottom-0 left-0 top-0 z-[70] flex w-[72%] max-w-[320px] flex-col
-          border-r ${t.drawer}
-          backdrop-blur-md md:hidden
-          transition-transform duration-300 ease-out
-          ${drawerOpen ? "translate-x-0" : "-translate-x-full"}
-        `}
+        className={`fixed bottom-0 left-0 top-0 z-[70] flex w-[72%] max-w-[320px] flex-col border-r backdrop-blur-xl transition-transform duration-300 ease-out md:hidden ${t.drawer} ${drawerOpen ? "translate-x-0" : "-translate-x-full"}`}
       >
         <div className="flex-1 overflow-y-auto px-7 pb-6 pt-6 font-linden">
           <button
