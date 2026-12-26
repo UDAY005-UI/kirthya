@@ -117,32 +117,37 @@ const legalDocuments: Record<
         sections: [
             {
                 content:
-                    "At Kirthya, we want you to feel confident and happy with every purchase. Please review our return and exchange policy before placing an order.",
+                    "At Kirthya, every order is carefully processed and prepared with attention to detail. Please review our return and exchange policy before placing your order.",
             },
             {
-                heading: "RETURN ELIGIBILITY",
+                heading: "NO RETURNS OR EXCHANGES",
                 content:
-                    "Products must meet the applicable return conditions communicated by Kirthya. Items that have been worn, washed, altered or damaged after delivery may not qualify.",
+                    "All orders placed on Kirthya are considered final. Once an order has been successfully placed, it cannot be cancelled, returned or exchanged under any circumstances. This policy applies before dispatch, during transit and after delivery of the product.",
             },
             {
-                heading: "EXCHANGE REQUESTS",
+                heading: "ORDER CONFIRMATION",
                 content:
-                    "Customers can contact our support team to enquire about an exchange. Exchanges are subject to product availability and approval.",
+                    "Customers are requested to carefully review their selected products, sizes, customizations and delivery details before confirming their purchase. Once an order is placed, no modifications, cancellations or exchange requests will be accepted.",
+            },
+            {
+                heading: "BEFORE DELIVERY",
+                content:
+                    "No return, replacement or exchange requests will be entertained while an order is being processed, prepared, packed or shipped. Orders cannot be withdrawn or modified once confirmed.",
             },
             {
                 heading: "DAMAGED OR INCORRECT PRODUCTS",
                 content:
-                    "If you receive a damaged, defective or incorrect product, please contact us with your order details and supporting photographs so that we can review the issue.",
+                    "If you receive a product that is damaged or different from what you ordered, please contact our customer support team with your order ID and clear supporting photographs. Such cases will be reviewed individually by Kirthya.",
             },
             {
-                heading: "REFUNDS",
+                heading: "CUSTOMER ACKNOWLEDGEMENT",
                 content:
-                    "Approved refunds will be processed through the applicable payment method or another method communicated by our support team.",
+                    "By placing an order on Kirthya, customers acknowledge that they have read, understood and agreed to this policy. Please ensure that you are fully satisfied with your selection before completing your purchase.",
             },
             {
                 heading: "HOW TO CONTACT US",
                 content:
-                    "For return or exchange enquiries, please contact our customer support team and provide your order ID along with the relevant details.",
+                    "For product-related enquiries or assistance, please contact our customer support team through the contact details provided on our website.",
             },
         ],
     },

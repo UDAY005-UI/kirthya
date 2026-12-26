@@ -76,7 +76,7 @@ export default function Footer() {
                                 />
 
                                 <span className="break-all font-yaldevi text-[11px] tracking-[0.06em] text-[#EBE9DF] transition-colors hover:text-[#D2C09A] sm:text-sm sm:tracking-[0.12em] md:text-base">
-                                    kirthya@gmail.com
+                                    kirthyaofficial@gmail.com
                                 </span>
                             </a>
 
