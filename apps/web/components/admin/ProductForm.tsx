@@ -115,7 +115,6 @@ export default function ProductForm({ mode, productId, categories, initial }: Pr
   const parent = categories.find((c) => c.id === parentId);
   const hasSubcategories = Boolean(parent && parent.children.length > 0);
 
-  // A new product starts with the sizes, extra charges and stock number from the last product added on this device
   useEffect(() => {
     if (mode !== "create") return;
     const stored = loadSizeDefaults();
@@ -141,7 +140,6 @@ export default function ProductForm({ mode, productId, categories, initial }: Pr
   function onParentChange(id: string): void {
     setParentId(id);
     const chosen = categories.find((c) => c.id === id);
-    // A category with no subcategories (Bridal, Signature) is the category itself
     set("categoryId", chosen && chosen.children.length === 0 ? chosen.id : "");
   }
 
@@ -174,7 +172,6 @@ export default function ProductForm({ mode, productId, categories, initial }: Pr
     }
     if (mode === "create") saveSizeDefaults(values.variants, values.stock);
 
-    // Go back to the list the admin came from (so their category filter is kept)
     if (window.history.length > 1) router.back();
     else router.push("/admin/products");
   }
@@ -240,11 +237,6 @@ export default function ProductForm({ mode, productId, categories, initial }: Pr
             <input type="checkbox" className="h-4 w-4 shrink-0 accent-black" checked={values.isCustomizable} onChange={(e) => set("isCustomizable", e.target.checked)} />
             Customizable (the Customize button opens WhatsApp so the owner can talk it through)
           </label>
-          {values.isCustomizable && (
-            <Field id="customizationFee" label="Customization fee (₹)" error={errors.customizationFee} hint="Optional. ₹0 if empty.">
-              <input id="customizationFee" type="number" min={0} step="any" className={inputCls} value={values.customizationFee} onChange={(e) => set("customizationFee", e.target.value)} />
-            </Field>
-          )}
         </motion.section>
 
         <motion.section className={sectionCls} {...fade(0.25)}>
