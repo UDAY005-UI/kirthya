@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 
 const DESKTOP_IMAGE = "https://res.cloudinary.com/dthpzuhja/image/upload/f_auto,q_auto,c_limit,w_1920/v1797004858/DSC06066_1_dtvjte.png";
-const PHONE_IMAGE = "https://res.cloudinary.com/dthpzuhja/image/upload/f_auto,q_auto,c_limit,w_1080/v1798178985/image_2_hsfoq9.png";
+const PHONE_IMAGE = "https://res.cloudinary.com/dthpzuhja/image/upload/v1798307854/Untitled_Design_25_f7wbc0.png";
 
 export default function Hero() {
   const imageRef = useRef<HTMLImageElement>(null);

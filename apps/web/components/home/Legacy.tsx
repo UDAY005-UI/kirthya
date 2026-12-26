@@ -46,6 +46,7 @@ const COUNT = products.length;
 const HALF = COUNT / 2;
 const GAP = 12;
 const MAX_SCALE = 1;
+const CENTER_SHARE = 0.52;
 const STOPS = [
     { at: 0, scale: 1 },
     { at: 1, scale: 0.73 },
@@ -96,10 +97,14 @@ export default function Legacy() {
     const dragRef = useRef<number | null>(null);
 
     const [position, setPosition] = useState(0);
-    const [cardWidth, setCardWidth] = useState(0);
+    const [size, setSize] = useState({ card: 0, height: 0, track: 0 });
     const [spread, setSpread] = useState(0);
 
-    const entered = useInView(sectionRef, { once: true, amount: 0.35 });
+    const fit = size.card ? Math.min(1, (size.track * CENTER_SHARE) / size.card) : 1;
+    const cardWidth = size.card * fit;
+    const trim = (size.height * (1 - fit)) / 2;
+
+    const entered = useInView(sectionRef, { once: true, amount: 0.05 });
 
     useEffect(() => {
         if (!entered) return;
@@ -146,18 +151,18 @@ export default function Legacy() {
     }, [animate]);
 
     useEffect(() => {
-        const measure = () => {
-            const card = carouselRef.current?.querySelector(
-                "[data-product-card]"
-            )?.firstElementChild as HTMLElement | null | undefined;
+        const carousel = carouselRef.current;
+        const card = carousel?.querySelector("[data-product-card]")?.firstElementChild as HTMLElement | null | undefined;
+        if (!carousel || !card) return;
 
-            if (card) setCardWidth(card.offsetWidth);
-        };
+        const observer = new ResizeObserver(() => {
+            setSize({ card: card.offsetWidth, height: card.offsetHeight, track: carousel.clientWidth });
+        });
 
-        measure();
-        window.addEventListener("resize", measure);
+        observer.observe(carousel);
+        observer.observe(card);
 
-        return () => window.removeEventListener("resize", measure);
+        return () => observer.disconnect();
     }, []);
 
     useEffect(() => {
@@ -234,7 +239,7 @@ export default function Legacy() {
     };
 
     return (
-        <section ref={sectionRef} className="w-full page-container overflow-hidden bg-[#EBE9DF] py-8 md:py-12">
+        <section ref={sectionRef} className="w-full overflow-hidden bg-[#EBE9DF] py-8 md:py-12">
 
             <div className="mb-10 flex flex-col items-center text-center md:mb-12">
 
@@ -277,7 +282,7 @@ export default function Legacy() {
                         const offset = getOffset(index, position);
                         const distance = Math.abs(offset);
                         const x = getX(offset, cardWidth) * spread;
-                        const scale = 1 + (getScale(distance) - 1) * spread;
+                        const scale = (1 + (getScale(distance) - 1) * spread) * fit;
 
                         return (
                             <div
@@ -286,17 +291,20 @@ export default function Legacy() {
                                 className="flex items-center justify-center [grid-area:1/1]"
                                 style={{
                                     transform: `translateX(${x}px) scale(${scale})`,
+                                    marginBlock: -trim,
                                     zIndex: Math.round(100 - distance * 10),
                                     opacity: Math.min(1, (HALF - distance) * 2),
                                 }}
                             >
-                                <ProductCard
-                                    name={product.name}
-                                    price={product.price}
-                                    fabric={product.fabric}
-                                    image={product.image}
-                                    scale={MAX_SCALE}
-                                />
+                                <div className="w-max shrink-0 overflow-hidden rounded-[28px]">
+                                    <ProductCard
+                                        name={product.name}
+                                        price={product.price}
+                                        fabric={product.fabric}
+                                        image={product.image}
+                                        scale={MAX_SCALE}
+                                    />
+                                </div>
                             </div>
                         );
                     })}

@@ -22,6 +22,7 @@ type Props = {
 
 const GAP = 12;
 const MAX_SCALE = 1;
+const CENTER_SHARE = 0.52;
 const TAP_THRESHOLD = 6;
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -93,8 +94,12 @@ export default function RelatedProducts({
     const movedRef = useRef(false);
 
     const [position, setPosition] = useState(0);
-    const [cardWidth, setCardWidth] = useState(0);
+    const [size, setSize] = useState({ card: 0, height: 0, track: 0 });
     const [spread, setSpread] = useState(0);
+
+    const fit = size.card ? Math.min(1, (size.track * CENTER_SHARE) / size.card) : 1;
+    const cardWidth = size.card * fit;
+    const trim = (size.height * (1 - fit)) / 2;
 
     const entered = useInView(sectionRef, { once: true, amount: 0.35 });
 
@@ -143,18 +148,18 @@ export default function RelatedProducts({
     }, [animate]);
 
     useEffect(() => {
-        const measure = () => {
-            const card = carouselRef.current?.querySelector(
-                "[data-product-card]"
-            )?.firstElementChild as HTMLElement | null | undefined;
+        const carousel = carouselRef.current;
+        const card = carousel?.querySelector("[data-product-card]")?.firstElementChild as HTMLElement | null | undefined;
+        if (!carousel || !card) return;
 
-            if (card) setCardWidth(card.offsetWidth);
-        };
+        const observer = new ResizeObserver(() => {
+            setSize({ card: card.offsetWidth, height: card.offsetHeight, track: carousel.clientWidth });
+        });
 
-        measure();
-        window.addEventListener("resize", measure);
+        observer.observe(carousel);
+        observer.observe(card);
 
-        return () => window.removeEventListener("resize", measure);
+        return () => observer.disconnect();
     }, [count]);
 
     useEffect(() => {
@@ -273,7 +278,7 @@ export default function RelatedProducts({
         <section
             ref={sectionRef}
             aria-label={title}
-            className="ml-[calc(50%-50vw)] w-screen overflow-hidden bg-[#4a4f34] py-10 md:py-14"
+            className="ml-[calc(50%-50vw)] w-screen overflow-hidden bg-[#4a4f34] pt-10 pb-18 md:pt-14 md:pb-22"
         >
             <motion.h2
                 className="mb-8 text-center font-linden text-sm tracking-[0.3em] text-[#EBE9DF] md:mb-12 md:text-lg"
@@ -302,7 +307,7 @@ export default function RelatedProducts({
                         const offset = getOffset(index, position);
                         const distance = Math.abs(offset);
                         const x = getX(offset, cardWidth) * spread;
-                        const scale = 1 + (getScale(distance) - 1) * spread;
+                        const scale = (1 + (getScale(distance) - 1) * spread) * fit;
 
                         return (
                             <div
@@ -312,18 +317,20 @@ export default function RelatedProducts({
                                 className="flex items-center justify-center [grid-area:1/1]"
                                 style={{
                                     transform: `translateX(${x}px) scale(${scale})`,
+                                    marginBlock: -trim,
                                     zIndex: Math.round(100 - distance * 10),
-                                    // Fades only while a card jumps from one end to the other.
                                     opacity: Math.min(1, (half - distance) * 2),
                                 }}
                             >
-                                <ProductCard
-                                    name={item.name}
-                                    price={item.price}
-                                    fabric={item.fabric}
-                                    image={item.image}
-                                    scale={MAX_SCALE}
-                                />
+                                <div className="w-max shrink-0 overflow-hidden rounded-[28px]">
+                                    <ProductCard
+                                        name={item.name}
+                                        price={item.price}
+                                        fabric={item.fabric}
+                                        image={item.image}
+                                        scale={MAX_SCALE}
+                                    />
+                                </div>
                             </div>
                         );
                     })}
