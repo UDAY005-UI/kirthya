@@ -1,7 +1,13 @@
 "use client";
 
+import emailjs from "@emailjs/browser";
 import { motion } from "framer-motion";
 import Image from "next/image";
+import { useState, type FormEvent } from "react";
+
+const SERVICE_ID = process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID ?? "";
+const TEMPLATE_ID = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID ?? "";
+const PUBLIC_KEY = process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY ?? "";
 
 const INSTAGRAM_URL = "https://www.instagram.com/kirthya_/";
 const WHATSAPP_NUMBER = "919163786581";
@@ -26,16 +32,34 @@ const rise = (delay: number) => ({
     },
 });
 
-function Field({ title, name, type = "text", delay }: { title: string; name: string; type?: string; delay: number }) {
+type Status = "idle" | "sending" | "sent" | "error";
+
+function Field({ title, name, type = "text", maxLength, delay }: { title: string; name: string; type?: string; maxLength: number; delay: number }) {
     return (
         <motion.label {...rise(delay)} className="flex flex-col gap-2">
             <span className={label}>{title} *</span>
-            <input name={name} type={type} required className={`${input} h-12`} />
+            <input name={name} type={type} maxLength={maxLength} required className={`${input} h-12`} />
         </motion.label>
     );
 }
 
 export default function Contact() {
+    const [status, setStatus] = useState<Status>("idle");
+
+    async function onSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
+        event.preventDefault();
+        const form = event.currentTarget;
+        setStatus("sending");
+
+        try {
+            await emailjs.sendForm(SERVICE_ID, TEMPLATE_ID, form, { publicKey: PUBLIC_KEY });
+            form.reset();
+            setStatus("sent");
+        } catch {
+            setStatus("error");
+        }
+    }
+
     return (
         <motion.section
             initial="hidden"
@@ -88,26 +112,38 @@ export default function Contact() {
                     </div>
                 </div>
 
-                <form className="flex w-full flex-col gap-3 md:max-w-[420px] md:flex-1 md:pt-10">
+                <form onSubmit={onSubmit} className="flex w-full flex-col gap-3 md:max-w-[420px] md:flex-1 md:pt-10">
                     <div className="grid gap-4 sm:grid-cols-2 sm:gap-12">
-                        <Field title="First Name" name="firstName" delay={0.2} />
-                        <Field title="Last Name" name="lastName" delay={0.3} />
+                        <Field title="First Name" name="firstName" maxLength={60} delay={0.2} />
+                        <Field title="Last Name" name="lastName" maxLength={60} delay={0.3} />
                     </div>
 
-                    <Field title="Email" name="email" type="email" delay={0.4} />
+                    <Field title="Email" name="email" type="email" maxLength={254} delay={0.4} />
 
                     <motion.label {...rise(0.5)} className="flex flex-col gap-2">
                         <span className={label}>Message *</span>
-                        <textarea name="message" required rows={4} className={`${input} resize-none !rounded-[28px] py-4`} />
+                        <textarea name="message" required rows={4} maxLength={3000} className={`${input} resize-none !rounded-[28px] py-4`} />
                     </motion.label>
 
                     <motion.button
                         {...rise(0.6)}
                         type="submit"
+                        disabled={status === "sending"}
                         className={`${font} mt-4 h-12 w-full rounded-full bg-[#D2C09A] text-base tracking-[0.2em] text-[#292929] transition-colors duration-300 hover:bg-[#E0D0AC]`}
                     >
-                        SUBMIT
+                        {status === "sending" ? "SENDING…" : "SUBMIT"}
                     </motion.button>
+
+                    {status === "sent" && (
+                        <p role="status" className={`${font} text-center text-sm`}>
+                            Thank you, your message has been sent.
+                        </p>
+                    )}
+                    {status === "error" && (
+                        <p role="alert" className={`${font} text-center text-sm text-[#ffd7d2]`}>
+                            We could not send your message. Please try again.
+                        </p>
+                    )}
                 </form>
             </div>
         </motion.section>
