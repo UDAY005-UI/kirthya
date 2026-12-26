@@ -3,6 +3,8 @@
 import { useUser } from "@clerk/nextjs";
 import type { AddressInput, CheckoutResponse } from "@repo/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { AnimatePresence, motion } from "framer-motion";
+import { Mooli } from "next/font/google";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -11,11 +13,23 @@ import { ApiError } from "../../lib/api-client";
 import { formatInr } from "../../lib/format";
 import { useApi, useCart } from "../../lib/queries";
 import AddressForm from "../address/AddressForm";
-import styles from "./checkout.module.css";
 import RazorpayButton, { StartHandledError } from "./RazorpayButton";
 
 const ADDRESSES_KEY = ["addresses"] as const;
 const KEY_STORE = "kirthya:checkout-key";
+
+const mooli = Mooli({ subsets: ["latin"], weight: "400", display: "swap" });
+
+const headingCls = `${mooli.className} m-0 text-[1.272rem] font-normal sm:text-[1.618rem]`;
+const cardCls = "rounded-2xl border border-black/10 bg-white p-[26px]";
+const buttonBase =
+  "cursor-pointer rounded-full px-[26px] py-3 text-center text-sm font-semibold transition-opacity hover:opacity-85 disabled:cursor-default disabled:opacity-50";
+const primary = `${buttonBase} bg-black text-white`;
+const secondary = `${buttonBase} border border-black/10 bg-white text-black`;
+const linkButton = "cursor-pointer self-start bg-transparent p-0 text-base font-semibold underline underline-offset-4";
+const muted = "m-0 text-base text-black/60";
+const errorBox = "m-0 rounded-lg bg-red-100 px-4 py-3 text-base text-red-800";
+const row = "flex justify-between gap-4";
 
 type Step = "address" | "review" | "pay";
 const STEPS: [Step, string][] = [
@@ -40,6 +54,7 @@ function forgetCheckoutKey(): void {
   try {
     sessionStorage.removeItem(KEY_STORE);
   } catch {
+    // Storage can be unavailable; nothing to clean up then
   }
 }
 
@@ -109,187 +124,213 @@ export default function CheckoutFlow() {
 
   return (
     <div>
-      <ol className={styles.steps} aria-label="Checkout steps">
+      <ol className="m-0 flex list-none flex-wrap gap-[10px] p-0" aria-label="Checkout steps">
         {STEPS.map(([key, label], i) => (
-          <li key={key} className={`${styles.step} ${i === currentIndex ? styles.stepActive : i < currentIndex ? styles.stepDone : ""}`} aria-current={i === currentIndex ? "step" : undefined}>
+          <li
+            key={key}
+            className={`rounded-full px-[26px] py-2 text-sm font-semibold transition-colors ${
+              i === currentIndex ? "bg-black text-white" : i < currentIndex ? "bg-white text-black" : "bg-white text-black/40"
+            }`}
+            aria-current={i === currentIndex ? "step" : undefined}
+          >
             {i + 1}. {label}
           </li>
         ))}
       </ol>
 
-      {step === "address" && (
-        <section className={styles.section} aria-labelledby="step-address">
-          <h2 id="step-address">Delivery address</h2>
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={step}
+          className="mt-[42px]"
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -16 }}
+          transition={{ duration: 0.382 }}
+        >
+          {step === "address" && (
+            <section className="flex flex-col gap-[26px]" aria-labelledby="step-address">
+              <h2 id="step-address" className={headingCls}>
+                Delivery address
+              </h2>
 
-          {addresses.isPending && <p className={styles.muted}>Loading your addresses…</p>}
-          {addresses.isError && (
-            <div>
-              <p role="alert" className={styles.error}>
-                We could not load your addresses.
-              </p>
-              <button type="button" className={styles.button} style={{ marginTop: 12 }} onClick={() => void addresses.refetch()}>
-                Try again
-              </button>
-            </div>
+              {addresses.isPending && <p className={`${muted} animate-pulse`}>Loading your addresses…</p>}
+              {addresses.isError && (
+                <div className="flex flex-col items-start gap-[16px]">
+                  <p role="alert" className={errorBox}>
+                    We could not load your addresses.
+                  </p>
+                  <button type="button" className={primary} onClick={() => void addresses.refetch()}>
+                    Try again
+                  </button>
+                </div>
+              )}
+
+              {showForm && (
+                <div className={cardCls}>
+                  <AddressForm
+                    submitLabel="Save and use this address"
+                    onSubmit={saveNewAddress}
+                    onCancel={list.length > 0 ? () => setAdding(false) : undefined}
+                  />
+                </div>
+              )}
+
+              {addresses.isSuccess && !showForm && (
+                <>
+                  <div role="radiogroup" aria-label="Delivery address" className="flex flex-col gap-[16px]">
+                    {list.map((a) => (
+                      <motion.label
+                        key={a.id}
+                        whileHover={{ y: -4 }}
+                        className={`flex cursor-pointer items-start gap-[16px] rounded-2xl border bg-white p-[26px] text-base transition-colors hover:border-black ${
+                          a.id === selectedId ? "border-black" : "border-black/10"
+                        }`}
+                      >
+                        <input type="radio" name="address" className="mt-1 accent-black" checked={a.id === selectedId} onChange={() => setSelectedId(a.id)} />
+                        <span>
+                          <span className={`${mooli.className} text-lg`}>{a.receiverName}</span> · {a.receiverPhone}
+                          {a.isDefault && <em> · Default</em>}
+                          <span className="block text-black/60">{streetLine(a)}</span>
+                          <span className="block text-black/60">
+                            {a.city}, {a.state} {a.pincode}
+                          </span>
+                        </span>
+                      </motion.label>
+                    ))}
+                  </div>
+                  <div className="flex flex-col gap-[10px] sm:flex-row">
+                    <button type="button" className={primary} disabled={!selected} onClick={() => setStep("review")}>
+                      Deliver to this address
+                    </button>
+                    <button type="button" className={secondary} onClick={() => setAdding(true)}>
+                      Add a new address
+                    </button>
+                  </div>
+                </>
+              )}
+            </section>
           )}
 
-          {showForm && (
-            <AddressForm
-              submitLabel="Save and use this address"
-              onSubmit={saveNewAddress}
-              onCancel={list.length > 0 ? () => setAdding(false) : undefined}
-            />
-          )}
+          {step === "review" && selected && (
+            <section className="flex flex-col gap-[26px]" aria-labelledby="step-review">
+              <h2 id="step-review" className={headingCls}>
+                Review your order
+              </h2>
 
-          {addresses.isSuccess && !showForm && (
-            <>
-              <div role="radiogroup" aria-label="Delivery address" className={styles.section}>
-                {list.map((a) => (
-                  <label key={a.id} className={`${styles.option} ${a.id === selectedId ? styles.optionSelected : ""}`}>
-                    <input type="radio" name="address" checked={a.id === selectedId} onChange={() => setSelectedId(a.id)} />
-                    <span>
-                      <strong>{a.receiverName}</strong> · {a.receiverPhone}
-                      {a.isDefault && <em> · Default</em>}
-                      <br />
-                      {streetLine(a)}
-                      <br />
-                      {a.city}, {a.state} {a.pincode}
-                    </span>
-                  </label>
-                ))}
-              </div>
-              <div className={styles.actions}>
-                <button type="button" className={styles.button} disabled={!selected} onClick={() => setStep("review")}>
-                  Deliver to this address
+              <div className={`${cardCls} flex flex-col gap-[10px] text-base`}>
+                <span className={`${mooli.className} text-lg`}>Delivering to {selected.receiverName}</span>
+                <span className="text-black/60">
+                  {streetLine(selected)}, {selected.city}, {selected.state} {selected.pincode}
+                </span>
+                <button type="button" className={linkButton} onClick={() => setStep("address")}>
+                  Change address
                 </button>
-                <button type="button" className={styles.secondary} onClick={() => setAdding(true)}>
-                  Add a new address
+              </div>
+
+              {cartLoading && quote.lines.length === 0 && <p className={`${muted} animate-pulse`}>Loading your cart…</p>}
+              {cartError && quote.lines.length === 0 && (
+                <p role="alert" className={errorBox}>
+                  We could not load your cart. Please refresh the page.
+                </p>
+              )}
+
+              {!cartLoading && quote.lines.length === 0 && quote.issues.length === 0 && !cartError && (
+                <p className={muted}>
+                  Your cart is empty.{" "}
+                  <Link href="/" className="underline underline-offset-4">
+                    Continue shopping
+                  </Link>
+                </p>
+              )}
+
+              {quote.issues.length > 0 && (
+                <div className="rounded-lg bg-amber-100 px-4 py-3 text-base text-amber-900" role="status">
+                  <ul className="m-0 list-disc pl-5">
+                    {quote.issues.map((issue, i) => (
+                      <li key={`${issue.variantId}-${i}`}>{issue.message}</li>
+                    ))}
+                  </ul>
+                  <Link href="/cart" className="mt-2 inline-block font-semibold underline underline-offset-4">
+                    Fix this in your cart
+                  </Link>
+                </div>
+              )}
+
+              {quote.lines.length > 0 && (
+                <div className={`${cardCls} text-base`}>
+                  <ul className="m-0 list-none divide-y divide-black/5 border-b border-black/10 p-0">
+                    {quote.lines.map((line) => (
+                      <li key={line.variantId} className={`${row} py-3`}>
+                        <span>
+                          {line.productName}
+                          <span className="text-black/60">
+                            {" "}
+                            · Size {line.size === "FREE_SIZE" ? "Free size" : line.size} · Qty {line.qty}
+                          </span>
+                        </span>
+                        <span className="shrink-0 font-semibold">{formatInr(line.lineTotal)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="mt-[16px] flex flex-col gap-[10px]">
+                    <div className={row}>
+                      <span>Subtotal</span>
+                      <span>{formatInr(quote.subtotal)}</span>
+                    </div>
+                    <div className={row}>
+                      <span>Shipping</span>
+                      <span>{quote.shippingFee > 0 ? formatInr(quote.shippingFee) : "Free"}</span>
+                    </div>
+                    <div className={`${row} border-t border-black/10 pt-3 text-xl font-semibold`}>
+                      <span>Total</span>
+                      <span>{formatInr(quote.total)}</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex flex-col gap-[10px] sm:flex-row">
+                <button type="button" className={primary} disabled={blocked} onClick={() => setStep("pay")}>
+                  Continue to payment
                 </button>
+                <Link href="/cart" className={secondary}>
+                  Edit cart
+                </Link>
               </div>
-            </>
+            </section>
           )}
-        </section>
-      )}
 
-      {step === "review" && selected && (
-        <section className={styles.section} aria-labelledby="step-review">
-          <h2 id="step-review">Review your order</h2>
+          {step === "pay" && selected && (
+            <section className="flex flex-col gap-[26px]" aria-labelledby="step-pay">
+              <h2 id="step-pay" className={headingCls}>
+                Pay
+              </h2>
+              <div className={`${cardCls} flex flex-col gap-[10px]`}>
+                <span className="text-3xl font-semibold">{formatInr(quote.total)}</span>
+                <span className="text-sm text-black/60">
+                  {quote.lines.reduce((n, l) => n + l.qty, 0)} item(s), delivering to {selected.receiverName}, {selected.city} {selected.pincode}
+                </span>
+              </div>
+              <p className={muted}>You will pay securely with Razorpay: UPI, cards, netbanking and wallets.</p>
 
-          <div className={styles.card}>
-            <p>
-              <strong>Delivering to {selected.receiverName}</strong>
-            </p>
-            <p>
-              {streetLine(selected)}, {selected.city}, {selected.state} {selected.pincode}
-            </p>
-            <div>
-              <button type="button" className={styles.linkButton} onClick={() => setStep("address")}>
-                Change address
+              <RazorpayButton
+                label={`Pay ${formatInr(quote.total)}`}
+                disabled={blocked}
+                prefill={{ name: selected.receiverName, email: user?.primaryEmailAddress?.emailAddress, contact: selected.receiverPhone }}
+                start={startCheckout}
+                onPaid={(orderId) => {
+                  forgetCheckoutKey();
+                  router.push(`/orders/${orderId}`);
+                }}
+              />
+
+              <button type="button" className={linkButton} onClick={() => setStep("review")}>
+                Back to review
               </button>
-            </div>
-          </div>
-
-          {cartLoading && quote.lines.length === 0 && <p className={styles.muted}>Loading your cart…</p>}
-          {cartError && quote.lines.length === 0 && (
-            <p role="alert" className={styles.error}>
-              We could not load your cart. Please refresh the page.
-            </p>
+            </section>
           )}
-
-          {!cartLoading && quote.lines.length === 0 && quote.issues.length === 0 && !cartError && (
-            <p className={styles.empty}>
-              Your cart is empty. <Link href="/">Continue shopping</Link>
-            </p>
-          )}
-
-          {quote.issues.length > 0 && (
-            <div className={styles.notice} role="status">
-              <ul style={{ margin: 0, paddingLeft: 18 }}>
-                {quote.issues.map((issue, i) => (
-                  <li key={`${issue.variantId}-${i}`}>{issue.message}</li>
-                ))}
-              </ul>
-              <p style={{ margin: "8px 0 0" }}>
-                <Link href="/cart">Fix this in your cart</Link>
-              </p>
-            </div>
-          )}
-
-          {quote.lines.length > 0 && (
-            <>
-              <ul className={styles.lines}>
-                {quote.lines.map((line) => (
-                  <li key={`${line.variantId}|${line.customizationId ?? ""}`} className={styles.line}>
-                    <span>
-                      {line.productName}
-                      <span className={styles.muted}>
-                        {" "}
-                        · Size {line.size === "FREE_SIZE" ? "Free size" : line.size} · Qty {line.qty}
-                      </span>
-                    </span>
-                    <strong>{formatInr(line.lineTotal)}</strong>
-                  </li>
-                ))}
-              </ul>
-              <div className={styles.totals}>
-                <div className={styles.totalRow}>
-                  <span>Subtotal</span>
-                  <span>{formatInr(quote.subtotal)}</span>
-                </div>
-                <div className={styles.totalRow}>
-                  <span>Shipping</span>
-                  <span>{quote.shippingFee > 0 ? formatInr(quote.shippingFee) : "Free"}</span>
-                </div>
-                <div className={`${styles.totalRow} ${styles.grandTotal}`}>
-                  <span>Total</span>
-                  <span>{formatInr(quote.total)}</span>
-                </div>
-              </div>
-            </>
-          )}
-
-          <div className={styles.actions}>
-            <button type="button" className={styles.button} disabled={blocked} onClick={() => setStep("pay")}>
-              Continue to payment
-            </button>
-            <Link href="/cart" className={styles.secondary}>
-              Edit cart
-            </Link>
-          </div>
-        </section>
-      )}
-
-      {step === "pay" && selected && (
-        <section className={styles.section} aria-labelledby="step-pay">
-          <h2 id="step-pay">Pay</h2>
-          <div className={styles.card}>
-            <p>
-              <strong>{formatInr(quote.total)}</strong> to pay · {quote.lines.reduce((n, l) => n + l.qty, 0)} item(s)
-            </p>
-            <p className={styles.muted}>
-              Deliver to {selected.receiverName}, {selected.city} {selected.pincode}
-            </p>
-          </div>
-          <p className={styles.muted}>You will pay securely with Razorpay: UPI, cards, netbanking and wallets.</p>
-
-          <RazorpayButton
-            label={`Pay ${formatInr(quote.total)}`}
-            disabled={blocked}
-            prefill={{ name: selected.receiverName, email: user?.primaryEmailAddress?.emailAddress, contact: selected.receiverPhone }}
-            start={startCheckout}
-            onPaid={(orderId) => {
-              forgetCheckoutKey();
-              router.push(`/orders/${orderId}`);
-            }}
-          />
-
-          <div>
-            <button type="button" className={styles.linkButton} onClick={() => setStep("review")}>
-              Back to review
-            </button>
-          </div>
-        </section>
-      )}
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
 }

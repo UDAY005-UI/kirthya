@@ -59,7 +59,6 @@ export const ModelName = {
   ProductVariant: 'ProductVariant',
   Cart: 'Cart',
   CartItem: 'CartItem',
-  CustomizationRequest: 'CustomizationRequest',
   Order: 'Order',
   OrderItem: 'OrderItem',
   Payment: 'Payment',
@@ -152,7 +151,6 @@ export const ProductScalarFieldEnum = {
   isActive: 'isActive',
   isArchived: 'isArchived',
   isCustomizable: 'isCustomizable',
-  customizationFee: 'customizationFee',
   fulfillmentType: 'fulfillmentType',
   leadTimeDays: 'leadTimeDays',
   weightGrams: 'weightGrams',
@@ -210,31 +208,11 @@ export const CartItemScalarFieldEnum = {
   cartId: 'cartId',
   variantId: 'variantId',
   qty: 'qty',
-  customizationId: 'customizationId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type CartItemScalarFieldEnum = (typeof CartItemScalarFieldEnum)[keyof typeof CartItemScalarFieldEnum]
-
-
-export const CustomizationRequestScalarFieldEnum = {
-  id: 'id',
-  userId: 'userId',
-  productId: 'productId',
-  status: 'status',
-  notes: 'notes',
-  images: 'images',
-  adminNotes: 'adminNotes',
-  finalPrice: 'finalPrice',
-  leadTime: 'leadTime',
-  expiresAt: 'expiresAt',
-  decidedAt: 'decidedAt',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
-} as const
-
-export type CustomizationRequestScalarFieldEnum = (typeof CustomizationRequestScalarFieldEnum)[keyof typeof CustomizationRequestScalarFieldEnum]
 
 
 export const OrderScalarFieldEnum = {
@@ -263,7 +241,6 @@ export const OrderItemScalarFieldEnum = {
   id: 'id',
   orderId: 'orderId',
   variantId: 'variantId',
-  customizationId: 'customizationId',
   productName: 'productName',
   sku: 'sku',
   size: 'size',
@@ -271,7 +248,6 @@ export const OrderItemScalarFieldEnum = {
   unitPrice: 'unitPrice',
   basePrice: 'basePrice',
   priceDelta: 'priceDelta',
-  customizationFee: 'customizationFee',
   lineTotal: 'lineTotal',
   hsnCode: 'hsnCode',
   fulfillmentType: 'fulfillmentType',

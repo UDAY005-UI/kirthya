@@ -4,8 +4,6 @@ import { AppConfigService } from "../../common/config/config.module";
 import type { AddressSnapshot } from "../addresses/addresses.service";
 import type { NotificationJob, NotificationKind } from "./notifier.interface";
 import {
-  renderCustomizationApproved,
-  renderCustomizationRejected,
   renderOrderConfirmed,
   renderRefundProcessed,
   type RenderedEmail,
@@ -28,10 +26,6 @@ export class NotificationComposer {
     switch (job.kind) {
       case "order_confirmed":
         return this.orderConfirmed(job.orderId);
-      case "customization_approved":
-        return this.customizationApproved(job.customizationId);
-      case "customization_rejected":
-        return this.customizationRejected(job.customizationId);
       case "refund_processed":
         return this.refundProcessed(job.refundId);
     }
@@ -64,41 +58,7 @@ export class NotificationComposer {
     return { template: "order_confirmed", userId: order.userId, recipient: order.user.email, ...mail };
   }
 
-  private async customizationApproved(id: string): Promise<ComposedEmail | null> {
-    const c = await this.prisma.customizationRequest.findUnique({
-      where: { id },
-      include: { user: true, product: { select: { name: true } } },
-    });
-    if (!c || c.status !== "APPROVED" || c.finalPrice === null || c.leadTime === null || !c.expiresAt) return null;
-    if (c.expiresAt <= new Date()) return null;
 
-    const mail = renderCustomizationApproved({
-      ...this.site,
-      productName: c.product.name,
-      finalPrice: c.finalPrice,
-      leadTimeDays: c.leadTime,
-      expiresAt: c.expiresAt,
-      note: c.adminNotes,
-      customizationsUrl: `${this.site.siteUrl}/account/customizations`,
-    });
-    return { template: "customization_approved", userId: c.userId, recipient: c.user.email, ...mail };
-  }
-
-  private async customizationRejected(id: string): Promise<ComposedEmail | null> {
-    const c = await this.prisma.customizationRequest.findUnique({
-      where: { id },
-      include: { user: true, product: { select: { name: true } } },
-    });
-    if (!c || c.status !== "REJECTED") return null;
-
-    const mail = renderCustomizationRejected({
-      ...this.site,
-      productName: c.product.name,
-      reason: c.adminNotes,
-      customizationsUrl: `${this.site.siteUrl}/account/customizations`,
-    });
-    return { template: "customization_rejected", userId: c.userId, recipient: c.user.email, ...mail };
-  }
 
   private async refundProcessed(id: string): Promise<ComposedEmail | null> {
     const refund = await this.prisma.refund.findUnique({

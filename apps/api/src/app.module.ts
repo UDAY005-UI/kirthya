@@ -22,7 +22,6 @@ import { ClerkAuthGuard } from "./modules/auth/clerk-auth.guard";
 import { RolesGuard } from "./modules/auth/roles.guard";
 import { CartModule } from "./modules/cart/cart.module";
 import { CatalogModule } from "./modules/catalog/catalog.module";
-import { CustomizationModule } from "./modules/customization/customization.module";
 import { InvoicesModule } from "./modules/invoices/invoices.module";
 import { MediaModule } from "./modules/media/media.module";
 import { NotificationsModule } from "./modules/notifications/notifications.module";
@@ -65,7 +64,6 @@ import { UsersModule } from "./modules/users/users.module";
     OrdersModule,
     ShipmentsModule,
     OrderCancelModule,
-    CustomizationModule,
     NotificationsModule,
     InvoicesModule,
   ],

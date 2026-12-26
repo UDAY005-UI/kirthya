@@ -1,6 +1,4 @@
 import {
-  renderCustomizationApproved,
-  renderCustomizationRejected,
   renderOrderConfirmed,
   renderRefundProcessed,
 } from "./templates";
@@ -67,50 +65,6 @@ describe("order confirmed", () => {
     expect(mail.html).toContain("&lt;script&gt;");
     expect(mail.html).toContain("&amp; Co");
     expect(mail.text).toContain(`<script>alert("x")</script> & Co`); // plain text is not html
-  });
-});
-
-describe("customization decision", () => {
-  const approved = {
-    ...site,
-    productName: "Blush Lehenga",
-    finalPrice: 1500000,
-    leadTimeDays: 21,
-    expiresAt: new Date("2026-12-14T07:50:00Z"),
-    note: "Gold zari border <3",
-    customizationsUrl: "https://shop.example.com/account/customizations",
-  };
-
-  it("approved: price, timeline, the deadline in Indian time and where to go next", () => {
-    const mail = renderCustomizationApproved(approved);
-
-    expect(mail.subject).toBe("Your customization for Blush Lehenga is approved");
-    for (const body of [mail.html, mail.text]) {
-      expect(body).toContain("₹15,000");
-      expect(body).toContain("about 21 days");
-      expect(body).toMatch(/14.{1,3}Dec.{1,3}2026/);
-      expect(body).toContain("1:20");
-      expect(body).toContain("https://shop.example.com/account/customizations");
-    }
-    expect(mail.html).toContain("Gold zari border &lt;3");
-  });
-
-  it("approved: leaves out the note when there is none", () => {
-    expect(renderCustomizationApproved({ ...approved, note: null }).text).not.toContain("Note from us");
-  });
-
-  it("rejected: gives the reason when there is one", () => {
-    const mail = renderCustomizationRejected({
-      ...site,
-      productName: "Blush Lehenga",
-      reason: "Not possible in silk",
-      customizationsUrl: "https://shop.example.com/account/customizations",
-    });
-
-    expect(mail.subject).toBe("Update on your customization for Blush Lehenga");
-    expect(mail.text).toContain("Reason: Not possible in silk");
-    expect(mail.html).toContain("Not possible in silk");
-    expect(renderCustomizationRejected({ ...site, productName: "X", reason: null, customizationsUrl: "u" }).text).not.toContain("Reason:");
   });
 });
 

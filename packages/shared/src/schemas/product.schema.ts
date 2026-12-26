@@ -16,7 +16,6 @@ export type VariantInput = z.infer<typeof variantSchema>;
 
 export const productFlagsSchema = z.object({
   isCustomizable: z.boolean().default(false),
-  customizationFee: paiseSchema.default(0),
 });
 
 export const productSchema = productFlagsSchema

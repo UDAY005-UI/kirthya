@@ -6,7 +6,6 @@ import type { MediaPurpose } from "./media.dto";
 
 const FOLDERS: Record<MediaPurpose, string> = {
   product: "products",
-  customization: "customizations",
 };
 
 const ALLOWED_FORMATS = "jpg,jpeg,png,webp";

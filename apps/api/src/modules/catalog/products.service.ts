@@ -39,7 +39,6 @@ export interface ProductDto {
   isActive: boolean;
   isArchived: boolean;
   isCustomizable: boolean;
-  customizationFee: number;
   fulfillmentType: string;
   leadTimeDays: number;
   weightGrams: number;
@@ -87,7 +86,6 @@ export function toProductDto(p: ProductRow, admin: boolean): ProductDto {
     isActive: p.isActive,
     isArchived: p.isArchived,
     isCustomizable: p.isCustomizable,
-    customizationFee: p.customizationFee,
     fulfillmentType: p.fulfillmentType,
     leadTimeDays: p.leadTimeDays,
     weightGrams: p.weightGrams,
@@ -106,7 +104,6 @@ export function auditSnapshot(p: ProductRow): Record<string, unknown> {
   return {
     categoryId: p.categoryId,
     basePrice: p.basePrice,
-    customizationFee: p.customizationFee,
     isCustomizable: p.isCustomizable,
     isActive: p.isActive,
     isArchived: p.isArchived,

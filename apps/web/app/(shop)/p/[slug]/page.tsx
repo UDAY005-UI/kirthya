@@ -1,3 +1,4 @@
+import * as motion from "framer-motion/client";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import ProductGallery, { type GalleryImage } from "../../../../components/shop/ProductGallery";
@@ -7,7 +8,6 @@ import { ApiError, apiFetch } from "../../../../lib/api-client";
 import { cloudinaryImage } from "../../../../lib/format";
 import { SITE_URL, STORE_NAME } from "../../../../lib/site";
 import type { StoreProduct } from "../../../../lib/store-types";
-import Navbar from "../../../../components/layout/Navbar";
 
 const RELATED_ITEMS: RelatedItem[] = [
   {
@@ -123,6 +123,15 @@ const sectionLabel = "mb-2.5 text-[10px] font-bold uppercase tracking-[0.18em]";
 const table = "w-full border-collapse text-[11px] uppercase tracking-[0.12em]";
 const cell = "border border-[#292929]/35 px-3 py-2 text-left font-normal";
 
+const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
+const fadeUp = (delay = 0) => ({
+  initial: { opacity: 0, y: 32 },
+  whileInView: { opacity: 1, y: 0 },
+  viewport: { once: true, amount: 0.15 },
+  transition: { duration: 0.9, delay, ease: EASE },
+});
+
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const product = await getProduct(slug);
@@ -141,23 +150,26 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
 
   return (
     <main className="bg-[#EBE9DF] text-[#292929]">
-      <Navbar/>
-      <div className="mx-auto grid max-w-300 grid-cols-1 gap-8 px-4 pb-12 pt-28 md:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)] md:items-start md:gap-12 md:px-8 md:pb-16 md:pt-36">
+      <div className="mx-auto grid max-w-300 grid-cols-1 gap-8 px-4 pb-8 pt-36 md:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)] md:items-start md:gap-12 md:px-8 md:pb-16">
         <ProductGallery images={gallery} />
 
         <div className="flex min-w-0 flex-col gap-[22px]">
-          <h1 className="font-linden m-0 text-[15px] font-semibold uppercase leading-[1.7] tracking-[0.14em]">{product.name}</h1>
+          <motion.h1 {...fadeUp(0.1)} className="font-linden m-0 text-[15px] font-semibold uppercase leading-[1.7] tracking-[0.14em]">
+            {product.name}
+          </motion.h1>
 
-          <ProductPurchase product={product} />
+          <motion.div {...fadeUp(0.25)}>
+            <ProductPurchase product={product} />
+          </motion.div>
 
           {product.description && (
-            <section>
+            <motion.section {...fadeUp(0.4)}>
               <h2 className={sectionLabel}>Product description</h2>
               <p className="font-yaldevi m-0 whitespace-pre-line text-xs leading-[1.9] tracking-[0.06em]">{product.description}</p>
-            </section>
+            </motion.section>
           )}
 
-          <section>
+          <motion.section {...fadeUp(0.5)}>
             <h2 className={sectionLabel}>Specifications</h2>
             <table className={table}>
               <tbody>
@@ -171,10 +183,10 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
                 ))}
               </tbody>
             </table>
-          </section>
+          </motion.section>
 
           {chart && (
-            <section id="size-chart">
+            <motion.section {...fadeUp(0.1)} id="size-chart">
               <h2 className={sectionLabel}>Size chart{chart.unit ? ` (${chart.unit})` : ""}</h2>
               <div className="overflow-x-auto">
                 <table className={table}>
@@ -200,12 +212,12 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
                   </tbody>
                 </table>
               </div>
-            </section>
+            </motion.section>
           )}
         </div>
       </div>
 
-      <div className="bg-[#4a4f34]">
+      <div className="-mb-8 bg-[#4a4f34]">
         <RelatedProducts items={RELATED_ITEMS} />
       </div>
 

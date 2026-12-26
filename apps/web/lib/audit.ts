@@ -17,7 +17,7 @@ export interface Change {
   to: unknown;
 }
 
-export const ENTITY_TYPES = ["Product", "Order", "Refund", "CustomizationRequest", "FeatureFlag"] as const;
+export const ENTITY_TYPES = ["Product", "Order", "Refund", "FeatureFlag"] as const;
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
@@ -46,6 +46,5 @@ export function entityHref(type: string, id: string): string | null {
   const encoded = encodeURIComponent(id);
   if (type === "Order") return `/admin/orders/${encoded}`;
   if (type === "Product") return `/admin/products/${encoded}`;
-  if (type === "CustomizationRequest") return `/admin/customizations/${encoded}`;
   return null;
 }

@@ -6,12 +6,7 @@ import type { Queue } from "bullmq";
 import { QUEUES } from "../../common/queue/queue.module";
 import { RedisService } from "../../common/redis/redis.service";
 import { OutboxHandlerRegistry } from "../outbox/outbox-handler.registry";
-import type {
-  CustomizationDecisionPayload,
-  OrderPaidPayload,
-  OutboxHandler,
-  OutboxMessage,
-} from "../outbox/outbox.types";
+import type { OrderPaidPayload, OutboxHandler, OutboxMessage } from "../outbox/outbox.types";
 import { NOTIFICATION_JOB_OPTIONS, notificationJobKey, type NotificationJob } from "./notifier.interface";
 
 const REFUND_LOOKBACK_MS = 3 * 24 * 3600_000;
@@ -31,20 +26,6 @@ export class NotificationTriggers implements OnModuleInit {
     this.registry.register(
       "order.paid",
       this.on((m) => ({ kind: "order_confirmed", orderId: (m.payload as OrderPaidPayload).orderId })),
-    );
-    this.registry.register(
-      "customization.approved",
-      this.on((m) => ({
-        kind: "customization_approved",
-        customizationId: (m.payload as CustomizationDecisionPayload).customizationId,
-      })),
-    );
-    this.registry.register(
-      "customization.rejected",
-      this.on((m) => ({
-        kind: "customization_rejected",
-        customizationId: (m.payload as CustomizationDecisionPayload).customizationId,
-      })),
     );
   }
 

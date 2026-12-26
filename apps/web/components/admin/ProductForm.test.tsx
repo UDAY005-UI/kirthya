@@ -88,7 +88,7 @@ describe("validateProduct", () => {
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.data).toMatchObject({ slug: "plain-kurta", lengthCm: 10, widthCm: 10, heightCm: 10, weightGrams: 400, fulfillmentType: "READY_STOCK", leadTimeDays: 0, customizationFee: 0 });
+    expect(result.data).toMatchObject({ slug: "plain-kurta", lengthCm: 10, widthCm: 10, heightCm: 10, weightGrams: 400, fulfillmentType: "READY_STOCK", leadTimeDays: 0 });
     expect(result.data.variants).toEqual([{ size: "M", sku: "PLAIN-KURTA-M", stock: 0, priceDelta: 0, isActive: true }]);
   });
 
@@ -152,7 +152,6 @@ describe("stock total", () => {
       isActive: true,
       isArchived: false,
       isCustomizable: false,
-      customizationFee: 0,
       fulfillmentType: "READY_STOCK",
       leadTimeDays: 0,
       weightGrams: 800,
@@ -301,14 +300,6 @@ describe("ProductForm", () => {
     expect(mocks.createProduct).not.toHaveBeenCalled();
   });
 
-  it("shows the customization fee only for customizable products", async () => {
-    render(<ProductForm mode="create" categories={categories} initial={valid()} />);
-
-    expect(screen.queryByLabelText("Customization fee (₹)")).not.toBeInTheDocument();
-    await userEvent.click(screen.getByLabelText(/^Customizable/));
-
-    expect(screen.getByLabelText("Customization fee (₹)")).toBeInTheDocument();
-  });
 });
 
 describe("ProductForm categories", () => {

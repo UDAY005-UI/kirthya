@@ -16,7 +16,6 @@ export const orderItemResponseSchema = z.object({
   unitPrice: paiseSchema,
   lineTotal: paiseSchema,
   fulfillmentType: fulfillmentTypeSchema,
-  customizationId: z.string().nullable(),
 });
 export type OrderItemResponse = z.infer<typeof orderItemResponseSchema>;
 

@@ -238,7 +238,7 @@ export default function ProductForm({ mode, productId, categories, initial }: Pr
           <h2 className={headingCls}>Customization</h2>
           <label className={checkCls}>
             <input type="checkbox" className="h-4 w-4 shrink-0 accent-black" checked={values.isCustomizable} onChange={(e) => set("isCustomizable", e.target.checked)} />
-            Customizable (the admin approves a price first, and the piece is then made to order)
+            Customizable (the Customize button opens WhatsApp so the owner can talk it through)
           </label>
           {values.isCustomizable && (
             <Field id="customizationFee" label="Customization fee (₹)" error={errors.customizationFee} hint="Optional. ₹0 if empty.">

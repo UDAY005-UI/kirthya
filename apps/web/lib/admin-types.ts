@@ -32,7 +32,6 @@ export interface AdminOrderDetail {
     unitPrice: number;
     lineTotal: number;
     fulfillmentType: "READY_STOCK" | "MADE_TO_ORDER";
-    customizationId: string | null;
   }[];
   payments: {
     id: string;

@@ -65,12 +65,3 @@ export const SHIPMENT_TRANSITIONS: TransitionMap<ShipmentStatus> = {
   CANCELLED: [],
 };
 
-export const CUSTOMIZATION_STATUSES = ["PENDING", "APPROVED", "REJECTED", "EXPIRED"] as const;
-export type CustomizationStatus = (typeof CUSTOMIZATION_STATUSES)[number];
-
-export const CUSTOMIZATION_TRANSITIONS: TransitionMap<CustomizationStatus> = {
-  PENDING: ["APPROVED", "REJECTED", "EXPIRED"],
-  APPROVED: ["EXPIRED"],
-  REJECTED: [],
-  EXPIRED: [],
-};

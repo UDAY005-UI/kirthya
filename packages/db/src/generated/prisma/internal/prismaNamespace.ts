@@ -405,7 +405,6 @@ export const ModelName = {
   ProductVariant: 'ProductVariant',
   Cart: 'Cart',
   CartItem: 'CartItem',
-  CustomizationRequest: 'CustomizationRequest',
   Order: 'Order',
   OrderItem: 'OrderItem',
   Payment: 'Payment',
@@ -433,7 +432,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "address" | "category" | "product" | "productImage" | "productVariant" | "cart" | "cartItem" | "customizationRequest" | "order" | "orderItem" | "payment" | "paymentWebhookEvent" | "refund" | "shipment" | "shipmentEvent" | "outboxEvent" | "notificationLog" | "auditLog" | "invoice" | "invoiceCounter"
+    modelProps: "user" | "address" | "category" | "product" | "productImage" | "productVariant" | "cart" | "cartItem" | "order" | "orderItem" | "payment" | "paymentWebhookEvent" | "refund" | "shipment" | "shipmentEvent" | "outboxEvent" | "notificationLog" | "auditLog" | "invoice" | "invoiceCounter"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1026,80 +1025,6 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.CartItemCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.CartItemCountAggregateOutputType> | number
-        }
-      }
-    }
-    CustomizationRequest: {
-      payload: Prisma.$CustomizationRequestPayload<ExtArgs>
-      fields: Prisma.CustomizationRequestFieldRefs
-      operations: {
-        findUnique: {
-          args: Prisma.CustomizationRequestFindUniqueArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomizationRequestPayload> | null
-        }
-        findUniqueOrThrow: {
-          args: Prisma.CustomizationRequestFindUniqueOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomizationRequestPayload>
-        }
-        findFirst: {
-          args: Prisma.CustomizationRequestFindFirstArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomizationRequestPayload> | null
-        }
-        findFirstOrThrow: {
-          args: Prisma.CustomizationRequestFindFirstOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomizationRequestPayload>
-        }
-        findMany: {
-          args: Prisma.CustomizationRequestFindManyArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomizationRequestPayload>[]
-        }
-        create: {
-          args: Prisma.CustomizationRequestCreateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomizationRequestPayload>
-        }
-        createMany: {
-          args: Prisma.CustomizationRequestCreateManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        createManyAndReturn: {
-          args: Prisma.CustomizationRequestCreateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomizationRequestPayload>[]
-        }
-        delete: {
-          args: Prisma.CustomizationRequestDeleteArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomizationRequestPayload>
-        }
-        update: {
-          args: Prisma.CustomizationRequestUpdateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomizationRequestPayload>
-        }
-        deleteMany: {
-          args: Prisma.CustomizationRequestDeleteManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        updateMany: {
-          args: Prisma.CustomizationRequestUpdateManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        updateManyAndReturn: {
-          args: Prisma.CustomizationRequestUpdateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomizationRequestPayload>[]
-        }
-        upsert: {
-          args: Prisma.CustomizationRequestUpsertArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$CustomizationRequestPayload>
-        }
-        aggregate: {
-          args: Prisma.CustomizationRequestAggregateArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.AggregateCustomizationRequest>
-        }
-        groupBy: {
-          args: Prisma.CustomizationRequestGroupByArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.CustomizationRequestGroupByOutputType>[]
-        }
-        count: {
-          args: Prisma.CustomizationRequestCountArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.CustomizationRequestCountAggregateOutputType> | number
         }
       }
     }
@@ -2092,7 +2017,6 @@ export const ProductScalarFieldEnum = {
   isActive: 'isActive',
   isArchived: 'isArchived',
   isCustomizable: 'isCustomizable',
-  customizationFee: 'customizationFee',
   fulfillmentType: 'fulfillmentType',
   leadTimeDays: 'leadTimeDays',
   weightGrams: 'weightGrams',
@@ -2150,31 +2074,11 @@ export const CartItemScalarFieldEnum = {
   cartId: 'cartId',
   variantId: 'variantId',
   qty: 'qty',
-  customizationId: 'customizationId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type CartItemScalarFieldEnum = (typeof CartItemScalarFieldEnum)[keyof typeof CartItemScalarFieldEnum]
-
-
-export const CustomizationRequestScalarFieldEnum = {
-  id: 'id',
-  userId: 'userId',
-  productId: 'productId',
-  status: 'status',
-  notes: 'notes',
-  images: 'images',
-  adminNotes: 'adminNotes',
-  finalPrice: 'finalPrice',
-  leadTime: 'leadTime',
-  expiresAt: 'expiresAt',
-  decidedAt: 'decidedAt',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
-} as const
-
-export type CustomizationRequestScalarFieldEnum = (typeof CustomizationRequestScalarFieldEnum)[keyof typeof CustomizationRequestScalarFieldEnum]
 
 
 export const OrderScalarFieldEnum = {
@@ -2203,7 +2107,6 @@ export const OrderItemScalarFieldEnum = {
   id: 'id',
   orderId: 'orderId',
   variantId: 'variantId',
-  customizationId: 'customizationId',
   productName: 'productName',
   sku: 'sku',
   size: 'size',
@@ -2211,7 +2114,6 @@ export const OrderItemScalarFieldEnum = {
   unitPrice: 'unitPrice',
   basePrice: 'basePrice',
   priceDelta: 'priceDelta',
-  customizationFee: 'customizationFee',
   lineTotal: 'lineTotal',
   hsnCode: 'hsnCode',
   fulfillmentType: 'fulfillmentType',
@@ -2549,20 +2451,6 @@ export type ListEnumSizeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaM
 
 
 /**
- * Reference to a field of type 'CustomizationStatus'
- */
-export type EnumCustomizationStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'CustomizationStatus'>
-    
-
-
-/**
- * Reference to a field of type 'CustomizationStatus[]'
- */
-export type ListEnumCustomizationStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'CustomizationStatus[]'>
-    
-
-
-/**
  * Reference to a field of type 'OrderStatus'
  */
 export type EnumOrderStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'OrderStatus'>
@@ -2818,7 +2706,6 @@ export type GlobalOmitConfig = {
   productVariant?: Prisma.ProductVariantOmit
   cart?: Prisma.CartOmit
   cartItem?: Prisma.CartItemOmit
-  customizationRequest?: Prisma.CustomizationRequestOmit
   order?: Prisma.OrderOmit
   orderItem?: Prisma.OrderItemOmit
   payment?: Prisma.PaymentOmit

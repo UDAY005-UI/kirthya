@@ -13,9 +13,9 @@ interface Site {
 }
 
 const istDateTime = new Intl.DateTimeFormat("en-IN", {
+  timeZone: "Asia/Kolkata",
   dateStyle: "medium",
   timeStyle: "short",
-  timeZone: "Asia/Kolkata",
 });
 
 const sizeLabel = (size: string): string => (size === "FREE_SIZE" ? "Free size" : size);
@@ -170,7 +170,6 @@ ${button(d.customizationsUrl, "Go to my requests")}`,
 
   return { subject, html, text };
 }
-
 
 export interface RefundProcessedData extends Site {
   orderNumber: string;

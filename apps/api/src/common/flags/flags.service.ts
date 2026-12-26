@@ -3,7 +3,7 @@ import { AppConfigService } from "../config/config.module";
 import { AuditService } from "../../modules/audit/audit.service";
 import { RedisService } from "../redis/redis.service";
 
-export const FLAG_NAMES = ["customization", "auto_ship"] as const;
+export const FLAG_NAMES = ["auto_ship"] as const;
 export type FlagName = (typeof FLAG_NAMES)[number];
 
 export const isFlagName = (value: string): value is FlagName => (FLAG_NAMES as readonly string[]).includes(value);

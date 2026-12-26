@@ -7,7 +7,7 @@ import { Mooli } from "next/font/google";
 import Link from "next/link";
 import ProfileEditor from "../../components/account/ProfileEditor";
 import { StatusBadge } from "../../components/checkout/OrderView";
-import Navbar from "../../components/layout/Navbar";
+import AccountNavbar from "../../components/account/AccountNavbar";
 import { serverApi } from "../../lib/api-server";
 import { formatInr } from "../../lib/format";
 import { formatOrderDate } from "../../lib/order-status";
@@ -20,13 +20,6 @@ export const metadata: Metadata = {
 };
 
 const mooli = Mooli({ subsets: ["latin"], weight: "400", display: "swap" });
-
-const LINKS = [
-  { href: "/orders", title: "My orders", text: "Track orders, download invoices, cancel or return" },
-  { href: "/account/addresses", title: "Saved addresses", text: "Add, edit or delete delivery addresses" },
-  { href: "/account/customizations", title: "Customization requests", text: "Your quotes, and what is waiting for approval" },
-];
-const ADMIN_LINK = { href: "/admin", title: "Admin dashboard", text: "Products, orders, customizations and shipping" };
 
 const pageCls = "mx-auto w-full max-w-7xl px-4 pb-8 pt-36 font-[family-name:var(--yaldevi-font)] font-light text-black sm:px-6 lg:px-8";
 const headingCls = `${mooli.className} text-[1.272rem] font-normal sm:text-[1.618rem]`;
@@ -46,11 +39,10 @@ export default async function AccountPage() {
   ]);
 
   const role = (sessionClaims?.metadata as { role?: string } | undefined)?.role;
-  const links = role?.toLowerCase() === "admin" ? [...LINKS, ADMIN_LINK] : LINKS;
 
   return (
     <main className={pageCls}>
-      <Navbar theme="dark" />
+      <AccountNavbar isAdmin={role?.toLowerCase() === "admin"} />
 
       <MotionConfig reducedMotion="user">
         <motion.h1 className={`${mooli.className} break-words text-[1.618rem] font-normal leading-tight sm:text-[2.058rem] lg:text-[2.618rem]`} {...fade()}>
@@ -62,17 +54,6 @@ export default async function AccountPage() {
             Add your mobile number below. You need it to place an order.
           </p>
         )}
-
-        <motion.ul className="mt-[42px] grid list-none gap-[16px] p-0 sm:grid-cols-2 lg:grid-cols-4" {...fade(0.1)}>
-          {links.map((link) => (
-            <motion.li key={link.href} whileHover={{ y: -6 }}>
-              <Link href={link.href} className={`${cardCls} flex h-full flex-col gap-[10px] p-[26px] transition-colors hover:border-black`}>
-                <span className={`${mooli.className} text-lg`}>{link.title}</span>
-                <span className="text-base text-black/60">{link.text}</span>
-              </Link>
-            </motion.li>
-          ))}
-        </motion.ul>
 
         <motion.section id="profile" aria-labelledby="profile-heading" className="mt-[68px] scroll-mt-36" {...fade(0.2)}>
           <h2 id="profile-heading" className={headingCls}>

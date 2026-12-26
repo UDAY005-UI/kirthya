@@ -47,7 +47,7 @@ export class CheckoutService {
 
     const address = await this.addresses.getSnapshotForCheckout(userId, request.addressId);
 
-    const quote = await this.quotes.quote(await this.loadCart(userId), userId);
+    const quote = await this.quotes.quote(await this.loadCart(userId));
     if (quote.lines.length === 0 && quote.issues.length === 0) throw new ValidationError("Your cart is empty");
     if (quote.issues.length > 0) {
       throw new ConflictError("Some items in your cart changed. Please review your cart.", { issues: quote.issues });
@@ -136,7 +136,6 @@ export class CheckoutService {
     return rows.map((r) => ({
       variantId: r.variantId,
       qty: r.qty,
-      ...(r.customizationId ? { customizationId: r.customizationId } : {}),
     }));
   }
 

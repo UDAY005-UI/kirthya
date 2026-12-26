@@ -7,5 +7,4 @@ export * from "./constants.js";
 export * from "./schemas/product.schema.js";
 export * from "./schemas/address.schema.js";
 export * from "./schemas/checkout.schema.js";
-export * from "./schemas/customization.schema.js";
 export * from "./schemas/order.schema.js";

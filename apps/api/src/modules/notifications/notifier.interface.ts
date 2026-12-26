@@ -24,8 +24,6 @@ export class EmailSendError extends Error {
 
 export type NotificationJob =
   | { kind: "order_confirmed"; orderId: string }
-  | { kind: "customization_approved"; customizationId: string }
-  | { kind: "customization_rejected"; customizationId: string }
   | { kind: "refund_processed"; refundId: string };
 
 export type NotificationKind = NotificationJob["kind"];
@@ -34,9 +32,6 @@ export function notificationJobKey(job: NotificationJob): string {
   switch (job.kind) {
     case "order_confirmed":
       return `${job.kind}-${job.orderId}`;
-    case "customization_approved":
-    case "customization_rejected":
-      return `${job.kind}-${job.customizationId}`;
     case "refund_processed":
       return `${job.kind}-${job.refundId}`;
   }

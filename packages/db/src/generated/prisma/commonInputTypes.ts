@@ -304,50 +304,6 @@ export type EnumSizeWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedEnumSizeFilter<$PrismaModel>
 }
 
-export type EnumCustomizationStatusFilter<$PrismaModel = never> = {
-  equals?: $Enums.CustomizationStatus | Prisma.EnumCustomizationStatusFieldRefInput<$PrismaModel>
-  in?: $Enums.CustomizationStatus[] | Prisma.ListEnumCustomizationStatusFieldRefInput<$PrismaModel>
-  notIn?: $Enums.CustomizationStatus[] | Prisma.ListEnumCustomizationStatusFieldRefInput<$PrismaModel>
-  not?: Prisma.NestedEnumCustomizationStatusFilter<$PrismaModel> | $Enums.CustomizationStatus
-}
-
-export type IntNullableFilter<$PrismaModel = never> = {
-  equals?: number | Prisma.IntFieldRefInput<$PrismaModel> | null
-  in?: number[] | Prisma.ListIntFieldRefInput<$PrismaModel> | null
-  notIn?: number[] | Prisma.ListIntFieldRefInput<$PrismaModel> | null
-  lt?: number | Prisma.IntFieldRefInput<$PrismaModel>
-  lte?: number | Prisma.IntFieldRefInput<$PrismaModel>
-  gt?: number | Prisma.IntFieldRefInput<$PrismaModel>
-  gte?: number | Prisma.IntFieldRefInput<$PrismaModel>
-  not?: Prisma.NestedIntNullableFilter<$PrismaModel> | number | null
-}
-
-export type EnumCustomizationStatusWithAggregatesFilter<$PrismaModel = never> = {
-  equals?: $Enums.CustomizationStatus | Prisma.EnumCustomizationStatusFieldRefInput<$PrismaModel>
-  in?: $Enums.CustomizationStatus[] | Prisma.ListEnumCustomizationStatusFieldRefInput<$PrismaModel>
-  notIn?: $Enums.CustomizationStatus[] | Prisma.ListEnumCustomizationStatusFieldRefInput<$PrismaModel>
-  not?: Prisma.NestedEnumCustomizationStatusWithAggregatesFilter<$PrismaModel> | $Enums.CustomizationStatus
-  _count?: Prisma.NestedIntFilter<$PrismaModel>
-  _min?: Prisma.NestedEnumCustomizationStatusFilter<$PrismaModel>
-  _max?: Prisma.NestedEnumCustomizationStatusFilter<$PrismaModel>
-}
-
-export type IntNullableWithAggregatesFilter<$PrismaModel = never> = {
-  equals?: number | Prisma.IntFieldRefInput<$PrismaModel> | null
-  in?: number[] | Prisma.ListIntFieldRefInput<$PrismaModel> | null
-  notIn?: number[] | Prisma.ListIntFieldRefInput<$PrismaModel> | null
-  lt?: number | Prisma.IntFieldRefInput<$PrismaModel>
-  lte?: number | Prisma.IntFieldRefInput<$PrismaModel>
-  gt?: number | Prisma.IntFieldRefInput<$PrismaModel>
-  gte?: number | Prisma.IntFieldRefInput<$PrismaModel>
-  not?: Prisma.NestedIntNullableWithAggregatesFilter<$PrismaModel> | number | null
-  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
-  _avg?: Prisma.NestedFloatNullableFilter<$PrismaModel>
-  _sum?: Prisma.NestedIntNullableFilter<$PrismaModel>
-  _min?: Prisma.NestedIntNullableFilter<$PrismaModel>
-  _max?: Prisma.NestedIntNullableFilter<$PrismaModel>
-}
-
 export type EnumOrderStatusFilter<$PrismaModel = never> = {
   equals?: $Enums.OrderStatus | Prisma.EnumOrderStatusFieldRefInput<$PrismaModel>
   in?: $Enums.OrderStatus[] | Prisma.ListEnumOrderStatusFieldRefInput<$PrismaModel>
@@ -792,39 +748,6 @@ export type NestedEnumSizeWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumSizeFilter<$PrismaModel>
   _max?: Prisma.NestedEnumSizeFilter<$PrismaModel>
-}
-
-export type NestedEnumCustomizationStatusFilter<$PrismaModel = never> = {
-  equals?: $Enums.CustomizationStatus | Prisma.EnumCustomizationStatusFieldRefInput<$PrismaModel>
-  in?: $Enums.CustomizationStatus[] | Prisma.ListEnumCustomizationStatusFieldRefInput<$PrismaModel>
-  notIn?: $Enums.CustomizationStatus[] | Prisma.ListEnumCustomizationStatusFieldRefInput<$PrismaModel>
-  not?: Prisma.NestedEnumCustomizationStatusFilter<$PrismaModel> | $Enums.CustomizationStatus
-}
-
-export type NestedEnumCustomizationStatusWithAggregatesFilter<$PrismaModel = never> = {
-  equals?: $Enums.CustomizationStatus | Prisma.EnumCustomizationStatusFieldRefInput<$PrismaModel>
-  in?: $Enums.CustomizationStatus[] | Prisma.ListEnumCustomizationStatusFieldRefInput<$PrismaModel>
-  notIn?: $Enums.CustomizationStatus[] | Prisma.ListEnumCustomizationStatusFieldRefInput<$PrismaModel>
-  not?: Prisma.NestedEnumCustomizationStatusWithAggregatesFilter<$PrismaModel> | $Enums.CustomizationStatus
-  _count?: Prisma.NestedIntFilter<$PrismaModel>
-  _min?: Prisma.NestedEnumCustomizationStatusFilter<$PrismaModel>
-  _max?: Prisma.NestedEnumCustomizationStatusFilter<$PrismaModel>
-}
-
-export type NestedIntNullableWithAggregatesFilter<$PrismaModel = never> = {
-  equals?: number | Prisma.IntFieldRefInput<$PrismaModel> | null
-  in?: number[] | Prisma.ListIntFieldRefInput<$PrismaModel> | null
-  notIn?: number[] | Prisma.ListIntFieldRefInput<$PrismaModel> | null
-  lt?: number | Prisma.IntFieldRefInput<$PrismaModel>
-  lte?: number | Prisma.IntFieldRefInput<$PrismaModel>
-  gt?: number | Prisma.IntFieldRefInput<$PrismaModel>
-  gte?: number | Prisma.IntFieldRefInput<$PrismaModel>
-  not?: Prisma.NestedIntNullableWithAggregatesFilter<$PrismaModel> | number | null
-  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
-  _avg?: Prisma.NestedFloatNullableFilter<$PrismaModel>
-  _sum?: Prisma.NestedIntNullableFilter<$PrismaModel>
-  _min?: Prisma.NestedIntNullableFilter<$PrismaModel>
-  _max?: Prisma.NestedIntNullableFilter<$PrismaModel>
 }
 
 export type NestedEnumOrderStatusFilter<$PrismaModel = never> = {

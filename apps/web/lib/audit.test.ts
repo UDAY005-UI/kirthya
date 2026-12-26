@@ -46,7 +46,6 @@ describe("entityHref", () => {
   it("links to the page for the thing, when there is one", () => {
     expect(entityHref("Order", "o1")).toBe("/admin/orders/o1");
     expect(entityHref("Product", "p1")).toBe("/admin/products/p1");
-    expect(entityHref("CustomizationRequest", "c1")).toBe("/admin/customizations/c1");
     expect(entityHref("Refund", "r1")).toBeNull();
     expect(entityHref("FeatureFlag", "auto_ship")).toBeNull();
   });

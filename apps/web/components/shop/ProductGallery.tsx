@@ -1,11 +1,14 @@
 "use client";
 
+import { MotionConfig, motion } from "framer-motion";
 import { useState } from "react";
 
 export type GalleryImage = { src: string; thumb: string; alt: string };
 
 const arrowClass =
   "absolute top-1/2 flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-[#1f1f1f] text-[#EBE9DF] md:hidden";
+
+const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 function Chevron({ direction }: { direction: "left" | "right" }) {
   return (
@@ -21,48 +24,84 @@ export default function ProductGallery({ images }: { images: GalleryImage[] }) {
   const current = images[active] ?? images[0];
 
   if (!current) {
-    return <div className="aspect-3/4 w-full rounded-md bg-[#dcd9cc]" />;
+    return (
+      <MotionConfig reducedMotion="user">
+        <motion.div
+          className="aspect-3/4 w-full rounded-md bg-[#dcd9cc]"
+          initial={{ opacity: 0, y: 32, scale: 0.96 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 1, ease: EASE }}
+        />
+      </MotionConfig>
+    );
   }
 
   const go = (step: number): void => setActive((i) => (i + step + count) % count);
 
   return (
-    <div className="flex flex-col gap-3.5">
-      <div className="relative">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="block aspect-3/4 w-full rounded-md bg-[#dcd9cc] object-cover" src={current.src} alt={current.alt} width={900} height={1200} loading="eager" />
+    <MotionConfig reducedMotion="user">
+      <motion.div
+        className="flex flex-col gap-3.5"
+        initial={{ opacity: 0, y: 32 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 1, ease: EASE }}
+      >
+        <div className="relative">
+          <div className="overflow-hidden rounded-md bg-[#dcd9cc]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <motion.img
+              key={current.src}
+              className="block aspect-3/4 w-full object-cover"
+              src={current.src}
+              alt={current.alt}
+              width={900}
+              height={1200}
+              loading="eager"
+              initial={{ opacity: 0, scale: 1.06 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.8, ease: EASE }}
+            />
+          </div>
+
+          {count > 1 && (
+            <>
+              <motion.button type="button" className={`${arrowClass} -left-3.5`} onClick={() => go(-1)} aria-label="Previous image" whileTap={{ scale: 0.9 }}>
+                <Chevron direction="left" />
+              </motion.button>
+              <motion.button type="button" className={`${arrowClass} -right-3.5`} onClick={() => go(1)} aria-label="Next image" whileTap={{ scale: 0.9 }}>
+                <Chevron direction="right" />
+              </motion.button>
+            </>
+          )}
+        </div>
 
         {count > 1 && (
-          <>
-            <button type="button" className={`${arrowClass} -left-3.5`} onClick={() => go(-1)} aria-label="Previous image">
-              <Chevron direction="left" />
-            </button>
-            <button type="button" className={`${arrowClass} -right-3.5`} onClick={() => go(1)} aria-label="Next image">
-              <Chevron direction="right" />
-            </button>
-          </>
+          <div className="hidden flex-wrap gap-2.5 md:flex">
+            {images.map((img, i) => (
+              <motion.div
+                key={img.src}
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                whileHover={{ y: -4 }}
+                transition={{ duration: 0.6, delay: 0.3 + i * 0.08, ease: EASE }}
+              >
+                <button
+                  type="button"
+                  className={`block aspect-3/4 w-14 cursor-pointer overflow-hidden rounded border p-0 transition-opacity duration-300 ${
+                    i === active ? "border-[#292929] opacity-100" : "border-transparent opacity-65"
+                  }`}
+                  onClick={() => setActive(i)}
+                  aria-label={`Show image ${i + 1}`}
+                  aria-current={i === active}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img className="block size-full object-cover" src={img.thumb} alt="" width={56} height={75} loading="lazy" />
+                </button>
+              </motion.div>
+            ))}
+          </div>
         )}
-      </div>
-
-      {count > 1 && (
-        <div className="hidden flex-wrap gap-2.5 md:flex">
-          {images.map((img, i) => (
-            <button
-              key={img.src}
-              type="button"
-              className={`aspect-3/4 w-14 cursor-pointer overflow-hidden rounded border p-0 ${
-                i === active ? "border-[#292929] opacity-100" : "border-transparent opacity-65"
-              }`}
-              onClick={() => setActive(i)}
-              aria-label={`Show image ${i + 1}`}
-              aria-current={i === active}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className="block size-full object-cover" src={img.thumb} alt="" width={56} height={75} loading="lazy" />
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
+      </motion.div>
+    </MotionConfig>
   );
 }

@@ -10,42 +10,22 @@ const NAV = [
   { href: "/admin", label: "DASHBOARD" },
   { href: "/admin/products", label: "PRODUCTS" },
   { href: "/admin/orders", label: "ORDERS" },
-  { href: "/admin/customizations", label: "CUSTOMIZATIONS" },
   { href: "/admin/shipping", label: "SHIPPING" },
   { href: "/admin/audit", label: "AUDIT LOG" },
+  { href: "/account", label: "MY PROFILE" },
 ];
 
+const INSTAGRAM_URL = "https://www.instagram.com/kirthya_/";
+const WHATSAPP_NUMBER = "919163786581";
+const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}`;
+const FACEBOOK_URL = "https://www.facebook.com/share/19nuzeqeM3/";
+const MAP_URL = "https://share.google/iHdGY4qtenh50nL2S";
+
 const SOCIALS = [
-  {
-    label: "Instagram",
-    href: "https://instagram.com",
-    icon: (
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-        <rect x="3" y="3" width="18" height="18" rx="5" />
-        <circle cx="12" cy="12" r="4" />
-        <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
-      </svg>
-    ),
-  },
-  {
-    label: "WhatsApp",
-    href: "https://wa.me/",
-    icon: (
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
-        <path d="M3 21l1.6-4.8A9 9 0 1 1 8 19.5L3 21z" />
-        <path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.5-2-1-1 .8c-1-.4-2-1.4-2.4-2.4l.8-1-1-2L9 8.5z" fill="currentColor" stroke="none" />
-      </svg>
-    ),
-  },
-  {
-    label: "Facebook",
-    href: "https://facebook.com",
-    icon: (
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M14 8V6.5c0-.7.3-1 1-1h2V2h-3c-3 0-4.5 1.8-4.5 4.3V8H7v3.5h2.5V22H14V11.5h2.8L17.2 8H14z" />
-      </svg>
-    ),
-  },
+  { label: "Instagram", icon: "/insta-2.png", href: INSTAGRAM_URL, iconClass: "size-[22px]" },
+  { label: "WhatsApp", icon: "/whatsapp-2.png", href: WHATSAPP_URL, iconClass: "size-[22px]" },
+  { label: "Facebook", icon: "/fb-2.png", href: FACEBOOK_URL, iconClass: "size-[23px]" },
+  { label: "Find us on the map", icon: "/map-2.png", href: MAP_URL, iconClass: "size-[21px]" },
 ];
 
 const iconCls = "h-[23px] w-[23px] object-contain sm:h-[27px] sm:w-[27px]";
@@ -64,7 +44,6 @@ export default function AdminNavbar() {
     setDrawerOpen(false);
   };
 
-  // Close on outside click, Escape, or when the screen crosses the mobile breakpoint.
   useEffect(() => {
     const media = window.matchMedia("(min-width: 768px)");
     const onPointerDown = (e: PointerEvent) => {
@@ -84,7 +63,6 @@ export default function AdminNavbar() {
     };
   }, []);
 
-  // Stop the page scrolling behind the drawer.
   useEffect(() => {
     if (!drawerOpen) return;
     const previous = document.body.style.overflow;
@@ -106,7 +84,7 @@ export default function AdminNavbar() {
           initial={{ opacity: 0, y: -40 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 1.8, ease: [0.76, 0, 0.24, 1] }}
-          className="relative flex h-[82px] items-center justify-between px-6 sm:px-8 md:rounded-full md:border md:border-white/40 md:bg-[#6b6455]/20 md:px-10 md:shadow-[0_4px_25px_rgba(0,0,0,0.08)] md:backdrop-blur-sm"
+          className="relative flex h-[82px] items-center justify-between px-6 sm:px-8 md:rounded-full md:border md:border-black/10 md:bg-white/40 md:px-10 md:shadow-[0_8px_32px_rgba(0,0,0,0.06)] md:backdrop-blur-xl md:backdrop-saturate-150"
         >
           <div className="flex flex-1 items-center">
             <button type="button" aria-label="Open menu" aria-expanded={drawerOpen} onClick={() => setDrawerOpen(true)} className={`${fadeCls} md:hidden`}>
@@ -126,16 +104,14 @@ export default function AdminNavbar() {
               aria-haspopup="true"
               aria-expanded={dropdownOpen}
               onClick={() => setDropdownOpen((open) => !open)}
-              className={`font-linden hidden whitespace-nowrap rounded-full border px-10 py-3.5 text-[17px] tracking-[0.16em] text-[#292929]! transition-all duration-300 hover:border-white/80 hover:bg-white/15 md:block ${
-                dropdownOpen ? "border-white/80 bg-white/15" : "border-white/30"
-              }`}
+              className={`font-linden hidden whitespace-nowrap px-10 py-3.5 text-[17px] tracking-[0.16em] text-[#292929]! md:block ${fadeCls}`}
             >
               ADMIN MENU
             </button>
           </div>
 
           <div className="flex flex-1 items-center justify-end">
-            <div className="flex flex-col items-center gap-3 md:flex-row md:gap-10">
+            <div className="flex translate-y-6 flex-col items-center gap-6 md:translate-y-0 md:flex-row md:gap-10">
               <Link href="/cart" aria-label="Shopping bag" onClick={closeAll} className={fadeCls}>
                 <Image src="/cart-2.png" alt="" width={29} height={29} className={iconCls} />
               </Link>
@@ -148,7 +124,7 @@ export default function AdminNavbar() {
 
         <div
           aria-hidden={!dropdownOpen}
-          className={`font-linden absolute left-0 right-0 top-full mt-3 hidden rounded-[40px] border border-white/40 bg-[#6b6455]/30 px-14 py-10 text-[#1f1f1f] shadow-[0_4px_25px_rgba(0,0,0,0.08)] backdrop-blur-md transition-all duration-300 md:block ${
+          className={`font-linden absolute left-0 right-0 top-full mt-3 hidden rounded-[40px] border border-black/10 bg-white/40 px-14 py-10 text-[#292929] shadow-[0_8px_32px_rgba(0,0,0,0.06)] backdrop-blur-xl backdrop-saturate-150 transition-all duration-300 md:block ${
             dropdownOpen ? "visible translate-y-0 opacity-100" : "invisible -translate-y-2 opacity-0"
           }`}
         >
@@ -211,7 +187,7 @@ export default function AdminNavbar() {
         <div className="flex items-center justify-around border-t border-white/35 px-7 py-5">
           {SOCIALS.map((social) => (
             <a key={social.label} href={social.href} target="_blank" rel="noopener noreferrer" aria-label={social.label} className={fadeCls}>
-              {social.icon}
+              <Image src={social.icon} alt="" width={26} height={26} className={`${social.iconClass} object-contain`} />
             </a>
           ))}
         </div>

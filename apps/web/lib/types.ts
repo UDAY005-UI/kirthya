@@ -35,7 +35,6 @@ export interface AdminProduct {
   isActive: boolean;
   isArchived: boolean;
   isCustomizable: boolean;
-  customizationFee: number;
   fulfillmentType: "READY_STOCK" | "MADE_TO_ORDER";
   leadTimeDays: number;
   weightGrams: number;

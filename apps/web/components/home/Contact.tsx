@@ -4,11 +4,15 @@ import { motion } from "framer-motion";
 import Image from "next/image";
 
 const INSTAGRAM_URL = "https://www.instagram.com/kirthya_/";
-const WHATSAPP_NUMBER = "919163786581"; 
+const WHATSAPP_NUMBER = "919163786581";
+const FACEBOOK_URL = "https://www.facebook.com/share/19nuzeqeM3/";
+const MAP_URL = "https://share.google/iHdGY4qtenh50nL2S";
 
 const SOCIALS = [
-    { label: "Instagram", icon: "/insta.png", href: INSTAGRAM_URL },
-    { label: "WhatsApp", icon: "/whatsapp.png", href: `https://wa.me/${WHATSAPP_NUMBER}` },
+    { label: "Instagram", icon: "/insta.png", href: INSTAGRAM_URL, iconClass: "size-[25px]" },
+    { label: "WhatsApp", icon: "/whatsapp.png", href: `https://wa.me/${WHATSAPP_NUMBER}`, iconClass: "size-[25px]" },
+    { label: "Facebook", icon: "/fb.png", href: FACEBOOK_URL, iconClass: "size-[26px]" },
+    { label: "Find us on the map", icon: "/map.png", href: MAP_URL, iconClass: "size-[24px]" },
 ];
 
 const font = "font-[family-name:var(--yaldevi-font)]";
@@ -67,7 +71,7 @@ export default function Contact() {
                         touch. It would be our pleasure to assist you.
                     </motion.p>
 
-                    <div className="mt-14 flex gap-16 md:mt-auto md:pt-24">
+                    <div className="mt-14 flex flex-wrap gap-6 sm:gap-10 md:mt-auto md:pt-24">
                         {SOCIALS.map((social, i) => (
                             <motion.a
                                 key={social.label}
@@ -78,7 +82,7 @@ export default function Contact() {
                                 aria-label={social.label}
                                 className="flex h-12 w-12 items-center justify-center rounded-full border-b border-r border-[#EBE9DF]/30 bg-[#292929]/35 transition-colors duration-300 hover:bg-[#292929]/70"
                             >
-                                <Image src={social.icon} alt="" width={25} height={25} />
+                                <Image src={social.icon} alt="" width={25} height={25} className={`${social.iconClass} object-contain`} />
                             </motion.a>
                         ))}
                     </div>

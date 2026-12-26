@@ -44,7 +44,6 @@ export interface AdminOrderDetail {
     unitPrice: number;
     lineTotal: number;
     fulfillmentType: "READY_STOCK" | "MADE_TO_ORDER";
-    customizationId: string | null;
   }[];
   payments: {
     id: string;
@@ -173,7 +172,6 @@ export class AdminOrdersService {
         unitPrice: i.unitPrice,
         lineTotal: i.lineTotal,
         fulfillmentType: i.fulfillmentType,
-        customizationId: i.customizationId,
       })),
       payments: o.payments.map((p) => ({
         id: p.id,

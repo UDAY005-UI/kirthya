@@ -19,7 +19,6 @@ export interface ProductFormValues {
   hsnCode: string;
   isActive: boolean;
   isCustomizable: boolean;
-  customizationFee: string;
   stock: string;
   weightGrams: string;
   lengthCm: string;
@@ -45,7 +44,6 @@ export function emptyValues(): ProductFormValues {
     hsnCode: "",
     isActive: true,
     isCustomizable: false,
-    customizationFee: "0",
     stock: "",
     weightGrams: "",
     lengthCm: "",
@@ -106,7 +104,6 @@ export function valuesFromProduct(p: AdminProduct): ProductFormValues {
     hsnCode: p.hsnCode ?? "",
     isActive: p.isActive,
     isCustomizable: p.isCustomizable,
-    customizationFee: toRupees(p.customizationFee),
     stock: String(poolStock(active.map((v) => v.stock ?? 0))),
     weightGrams: String(p.weightGrams),
     lengthCm: String(p.lengthCm),
@@ -160,7 +157,6 @@ export function validateProduct(values: ProductFormValues): ValidationResult {
     basePrice: toPaise(values.basePrice),
     isActive: values.isActive,
     isCustomizable: values.isCustomizable,
-    customizationFee: values.isCustomizable && !blank(values.customizationFee) ? toPaise(values.customizationFee) : 0,
     fulfillmentType: "READY_STOCK" as const,
     leadTimeDays: 0,
     weightGrams: parse(values.weightGrams),

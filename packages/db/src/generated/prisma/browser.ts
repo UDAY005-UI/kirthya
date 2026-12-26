@@ -58,11 +58,6 @@ export type Cart = Prisma.CartModel
  */
 export type CartItem = Prisma.CartItemModel
 /**
- * Model CustomizationRequest
- * 
- */
-export type CustomizationRequest = Prisma.CustomizationRequestModel
-/**
  * Model Order
  * 
  */

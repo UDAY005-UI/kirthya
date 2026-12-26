@@ -72,7 +72,6 @@ export function toOrderResponse(o: OrderRow): OrderResponse {
       unitPrice: i.unitPrice,
       lineTotal: i.lineTotal,
       fulfillmentType: i.fulfillmentType,
-      customizationId: i.customizationId,
     })),
     shipments: o.shipments.map((s) => ({
       id: s.id,
@@ -115,18 +114,14 @@ export class OrdersService {
         const variant = byId.get(line.variantId);
         if (!variant) throw new ConflictError("An item in your cart is no longer available");
         const { product } = variant;
-        const customized = Boolean(line.customizationId);
 
-        if (!customized) {
-          const expected = computeUnitPrice({ basePrice: product.basePrice, variantDelta: variant.priceDelta });
-          if (expected !== line.unitPrice) {
-            throw new ConflictError("Prices changed while you were checking out. Please review your cart.");
-          }
+        const expected = computeUnitPrice({ basePrice: product.basePrice, variantDelta: variant.priceDelta });
+        if (expected !== line.unitPrice) {
+          throw new ConflictError("Prices changed while you were checking out. Please review your cart.");
         }
 
         return {
           variantId: variant.id,
-          customizationId: line.customizationId ?? null,
           productName: product.name,
           sku: variant.sku,
           size: variant.size,
@@ -134,10 +129,9 @@ export class OrdersService {
           unitPrice: line.unitPrice,
           basePrice: product.basePrice,
           priceDelta: variant.priceDelta,
-          customizationFee: customized ? line.unitPrice - product.basePrice - variant.priceDelta : 0,
           lineTotal: line.lineTotal,
           hsnCode: product.hsnCode,
-          fulfillmentType: customized ? "MADE_TO_ORDER" : product.fulfillmentType,
+          fulfillmentType: product.fulfillmentType,
         };
       });
 

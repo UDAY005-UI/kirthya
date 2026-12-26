@@ -12,13 +12,13 @@ export class CartService {
   ) {}
 
   async get(userId: string): Promise<CartQuoteResponse> {
-    return this.quotes.quote(await this.loadItems(userId), userId);
+    return this.quotes.quote(await this.loadItems(userId));
   }
 
   async replace(userId: string, items: CartLineInput[]): Promise<CartQuoteResponse> {
     const lines = normalizeLines(items);
     await this.persist(userId, lines);
-    return this.quotes.quote(lines, userId);
+    return this.quotes.quote(lines);
   }
 
   async merge(userId: string, guestItems: CartLineInput[]): Promise<CartQuoteResponse> {
@@ -31,7 +31,7 @@ export class CartService {
 
     const combined = normalizeLines([...existing, ...guest]).slice(0, MAX_CART_LINES);
     await this.persist(userId, combined);
-    return this.quotes.quote(combined, userId);
+    return this.quotes.quote(combined);
   }
 
   private async loadItems(userId: string): Promise<CartLineInput[]> {
@@ -39,11 +39,7 @@ export class CartService {
       where: { cart: { userId } },
       orderBy: { createdAt: "asc" },
     });
-    return rows.map((r) => ({
-      variantId: r.variantId,
-      qty: Math.min(r.qty, MAX_QTY_PER_LINE),
-      ...(r.customizationId ? { customizationId: r.customizationId } : {}),
-    }));
+    return rows.map((r) => ({ variantId: r.variantId, qty: Math.min(r.qty, MAX_QTY_PER_LINE) }));
   }
 
   private async existingVariantIds(ids: string[]): Promise<Set<string>> {
@@ -63,26 +59,12 @@ export class CartService {
       throw new ValidationError("Some items in your cart no longer exist");
     }
 
-    const customizationIds = lines.flatMap((l) => (l.customizationId ? [l.customizationId] : []));
-    if (new Set(customizationIds).size !== customizationIds.length) {
-      throw new ValidationError("A customization can only be attached to one cart line");
-    }
-    if (customizationIds.length > 0) {
-      const owned = await this.prisma.customizationRequest.count({ where: { id: { in: customizationIds }, userId } });
-      if (owned !== customizationIds.length) throw new ValidationError("Invalid customization request");
-    }
-
     await this.prisma.$transaction(async (tx) => {
       const cart = await tx.cart.upsert({ where: { userId }, create: { userId }, update: {} });
       await tx.cartItem.deleteMany({ where: { cartId: cart.id } });
       if (lines.length > 0) {
         await tx.cartItem.createMany({
-          data: lines.map((l) => ({
-            cartId: cart.id,
-            variantId: l.variantId,
-            qty: l.qty,
-            customizationId: l.customizationId,
-          })),
+          data: lines.map((l) => ({ cartId: cart.id, variantId: l.variantId, qty: l.qty })),
         });
       }
     });

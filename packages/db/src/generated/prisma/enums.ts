@@ -38,16 +38,6 @@ export const Size = {
 export type Size = (typeof Size)[keyof typeof Size]
 
 
-export const CustomizationStatus = {
-  PENDING: 'PENDING',
-  APPROVED: 'APPROVED',
-  REJECTED: 'REJECTED',
-  EXPIRED: 'EXPIRED'
-} as const
-
-export type CustomizationStatus = (typeof CustomizationStatus)[keyof typeof CustomizationStatus]
-
-
 export const OrderStatus = {
   PENDING_PAYMENT: 'PENDING_PAYMENT',
   PAID: 'PAID',

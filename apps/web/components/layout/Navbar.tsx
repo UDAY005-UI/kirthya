@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { Mooli } from "next/font/google";
 import { motion } from "framer-motion";
 
 type NavbarTheme = "dark" | "light";
@@ -11,8 +12,24 @@ interface NavbarProps {
   theme?: NavbarTheme;
 }
 
+const mooli = Mooli({ subsets: ["latin"], weight: "400", display: "swap" });
+
+const INSTAGRAM_URL = "https://www.instagram.com/kirthya_/";
+const WHATSAPP_NUMBER = "919163786581";
+const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}`;
+const FACEBOOK_URL = "https://www.facebook.com/share/19nuzeqeM3/";
+const MAP_URL = "https://share.google/iHdGY4qtenh50nL2S";
+
+const SOCIALS = [
+  { label: "Instagram", icon: "insta", href: INSTAGRAM_URL, iconClass: "size-[22px]" },
+  { label: "WhatsApp", icon: "whatsapp", href: WHATSAPP_URL, iconClass: "size-[22px]" },
+  { label: "Facebook", icon: "fb", href: FACEBOOK_URL, iconClass: "size-[23px]" },
+  { label: "Find us on the map", icon: "map", href: MAP_URL, iconClass: "size-[21px]" },
+];
+
 const ETHNIC_PATH = "/ethnic-wear";
 const WESTERN_PATH = "/western-wear";
+const BRIDAL_PATH = "/bridal-collection";
 
 const ETHNIC_WEAR = [
   { label: "SUITS", href: `${ETHNIC_PATH}?sub=suits` },
@@ -28,17 +45,13 @@ const WESTERN_WEAR = [
   { label: "JUMPSUITS", href: `${WESTERN_PATH}?sub=jumpsuits` },
 ];
 
-const SPECIAL_COLLECTIONS = [
-  { label: "BRIDAL COLLECTION", href: "/bridal-collection" },
-  { label: "SIGNATURE COLLECTION", href: "/signature-collection" },
-];
-
 const THEME = {
   pillText: "text-[#EBE9DF]!",
-  panel: "border-white/25 bg-black/25 text-[#EBE9DF]",
+  nav: "md:border-white/30 md:bg-black/15",
+  panel: "border-white/30 bg-black/20 text-[#EBE9DF]",
   divider: "border-white/50",
   itemHover: "hover:opacity-60",
-  drawer: "border-white/25 bg-black/25 text-[#EBE9DF]",
+  drawer: "border-white/30 bg-black/20 text-[#EBE9DF]",
   drawerLine: "border-white/30",
   logo: "/logo.png",
   cart: "/cart.png",
@@ -47,8 +60,43 @@ const THEME = {
   closeStroke: "#EBE9DF",
 };
 
-export default function Navbar(_props: NavbarProps) {
-  const t = THEME;
+const PHONE_DARK = {
+  drawer: "border-white/40 bg-[#6b6455]/40 text-[#1f1f1f] shadow-[inset_0_1px_0_rgba(255,255,255,0.6),inset_0_0_30px_rgba(255,255,255,0.12)]",
+  drawerLine: "border-white/35",
+  logo: "/logo-2.png",
+  cart: "/cart-2.png",
+  account: "/account-2.png",
+  sidebar: "/sidebar-2.png",
+  closeStroke: "#292929",
+};
+
+export default function Navbar({ theme = "light" }: NavbarProps) {
+  let t = THEME;
+  if (theme === "dark") {
+    t = {
+      ...THEME,
+      pillText: "text-[#292929]!",
+      nav: "md:border-black/10 md:bg-white/40",
+      panel: "border-black/10 bg-white/40 text-[#292929]",
+      divider: "border-black/30",
+      logo: "/logo-2.png",
+      cart: "/cart-2.png",
+      account: "/account-2.png",
+    };
+  }
+  let phone = {
+    drawer: THEME.drawer,
+    drawerLine: THEME.drawerLine,
+    logo: THEME.logo,
+    cart: THEME.cart,
+    account: THEME.account,
+    sidebar: THEME.sidebar,
+    closeStroke: THEME.closeStroke,
+  };
+  if (theme === "dark") {
+    phone = PHONE_DARK;
+  }
+  const iconSuffix = theme === "dark" ? "-2" : "";
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
@@ -120,7 +168,7 @@ export default function Navbar(_props: NavbarProps) {
           initial={{ opacity: 0, y: -40 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 1.8, ease: [0.76, 0, 0.24, 1] }}
-          className="relative flex h-[82px] items-center justify-between rounded-full border border-white/25 bg-black/25 px-6 shadow-[0_8px_32px_rgba(0,0,0,0.08),inset_0_1px_0_rgba(255,255,255,0.25)] backdrop-blur-xl backdrop-saturate-150 sm:px-8 md:px-10"
+          className={`relative flex h-[82px] items-center justify-between px-6 sm:px-8 md:rounded-full md:border md:px-10 md:shadow-[0_8px_32px_rgba(0,0,0,0.06)] md:backdrop-blur-xl md:backdrop-saturate-150 ${t.nav}`}
         >
           <div className="flex flex-1 items-center justify-start">
             <button
@@ -131,7 +179,7 @@ export default function Navbar(_props: NavbarProps) {
               className="transition-opacity duration-300 hover:opacity-60 md:hidden"
             >
               <Image
-                src={t.sidebar}
+                src={phone.sidebar}
                 alt=""
                 width={29}
                 height={29}
@@ -164,7 +212,7 @@ export default function Navbar(_props: NavbarProps) {
               className="md:hidden"
             >
               <Image
-                src={t.logo}
+                src={phone.logo}
                 alt="Kirthya"
                 width={42}
                 height={52}
@@ -185,7 +233,7 @@ export default function Navbar(_props: NavbarProps) {
           </div>
 
           <div className="flex flex-1 items-center justify-end">
-            <div className="flex flex-col items-center justify-end gap-3 md:flex-row md:gap-10">
+            <div className="flex translate-y-6 flex-col items-center justify-end gap-6 md:translate-y-0 md:flex-row md:gap-10">
               <Link
                 href="/cart"
                 aria-label="Shopping bag"
@@ -193,11 +241,18 @@ export default function Navbar(_props: NavbarProps) {
                 className="transition-opacity duration-300 hover:opacity-60"
               >
                 <Image
+                  src={phone.cart}
+                  alt=""
+                  width={29}
+                  height={29}
+                  className="h-[23px] w-[23px] object-contain sm:h-[27px] sm:w-[27px] md:hidden"
+                />
+                <Image
                   src={t.cart}
                   alt=""
                   width={29}
                   height={29}
-                  className="h-[23px] w-[23px] object-contain sm:h-[27px] sm:w-[27px]"
+                  className="hidden h-[23px] w-[23px] object-contain sm:h-[27px] sm:w-[27px] md:block"
                 />
               </Link>
 
@@ -208,11 +263,18 @@ export default function Navbar(_props: NavbarProps) {
                 className="transition-opacity duration-300 hover:opacity-60"
               >
                 <Image
+                  src={phone.account}
+                  alt=""
+                  width={31}
+                  height={31}
+                  className="h-[27px] w-[27px] object-contain sm:h-[31px] sm:w-[31px] md:hidden"
+                />
+                <Image
                   src={t.account}
                   alt=""
                   width={31}
                   height={31}
-                  className="h-[27px] w-[27px] object-contain sm:h-[31px] sm:w-[31px]"
+                  className="hidden h-[27px] w-[27px] object-contain sm:h-[31px] sm:w-[31px] md:block"
                 />
               </Link>
             </div>
@@ -221,13 +283,13 @@ export default function Navbar(_props: NavbarProps) {
 
         <div
           aria-hidden={!dropdownOpen}
-          className={`absolute left-0 right-0 top-full mt-3 hidden rounded-[40px] border px-14 py-10 shadow-[0_4px_25px_rgba(0,0,0,0.04)] backdrop-blur-md transition-all duration-300 md:block ${t.panel} ${
+          className={`absolute left-0 right-0 top-full mt-3 hidden rounded-[40px] border px-14 py-10 shadow-[0_8px_32px_rgba(0,0,0,0.06)] backdrop-blur-xl backdrop-saturate-150 transition-all duration-300 md:block ${t.panel} ${
             dropdownOpen
               ? "visible translate-y-0 opacity-100"
               : "invisible -translate-y-2 opacity-0"
           }`}
         >
-          <div className="grid grid-cols-[1fr_1fr_1.3fr] gap-10 font-linden">
+          <div className="grid grid-cols-3 gap-10 font-linden">
             <div className="flex flex-col items-center">
               <Link
                 href={ETHNIC_PATH}
@@ -237,7 +299,7 @@ export default function Navbar(_props: NavbarProps) {
               >
                 ETHNIC WEAR
               </Link>
-              <ul className="mt-6 flex flex-col items-center gap-5">
+              <ul className={`${mooli.className} mt-6 flex flex-col items-center gap-5`}>
                 {ETHNIC_WEAR.map((item) => (
                   <li key={item.label}>
                     <Link
@@ -262,7 +324,7 @@ export default function Navbar(_props: NavbarProps) {
               >
                 WESTERN WEAR
               </Link>
-              <ul className="mt-6 flex flex-col items-center gap-5">
+              <ul className={`${mooli.className} mt-6 flex flex-col items-center gap-5`}>
                 {WESTERN_WEAR.map((item) => (
                   <li key={item.label}>
                     <Link
@@ -279,20 +341,14 @@ export default function Navbar(_props: NavbarProps) {
             </div>
 
             <div className="flex flex-col items-center">
-              <ul className="mt-[58px] flex flex-col items-center gap-5">
-                {SPECIAL_COLLECTIONS.map((item) => (
-                  <li key={item.label}>
-                    <Link
-                      href={item.href}
-                      onClick={closeAll}
-                      tabIndex={dropdownOpen ? 0 : -1}
-                      className={`text-[14px] tracking-[0.25em] transition-opacity duration-300 ${t.itemHover}`}
-                    >
-                      {item.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+              <Link
+                href={BRIDAL_PATH}
+                onClick={closeAll}
+                tabIndex={dropdownOpen ? 0 : -1}
+                className={`border-b ${t.divider} pb-2 text-[20px] tracking-[0.18em] transition-opacity duration-300 ${t.itemHover}`}
+              >
+                BRIDAL COLLECTION
+              </Link>
             </div>
           </div>
         </div>
@@ -301,12 +357,12 @@ export default function Navbar(_props: NavbarProps) {
       <div
         onClick={() => setDrawerOpen(false)}
         aria-hidden="true"
-        className={`fixed inset-0 z-[60] bg-black/30 transition-opacity duration-300 md:hidden ${drawerOpen ? "opacity-100" : "pointer-events-none opacity-0"}`}
+        className={`fixed inset-0 z-[60] transition-opacity duration-300 md:hidden ${theme === "dark" ? "bg-black/30" : "bg-black/15"} ${drawerOpen ? "opacity-100" : "pointer-events-none opacity-0"}`}
       />
 
       <aside
         aria-hidden={!drawerOpen}
-        className={`fixed bottom-0 left-0 top-0 z-[70] flex w-[72%] max-w-[320px] flex-col border-r backdrop-blur-xl transition-transform duration-300 ease-out md:hidden ${t.drawer} ${drawerOpen ? "translate-x-0" : "-translate-x-full"}`}
+        className={`fixed bottom-0 left-0 top-0 z-[70] flex w-[72%] max-w-[320px] flex-col border-r backdrop-blur-md transition-transform duration-300 ease-out md:hidden ${phone.drawer} ${drawerOpen ? "translate-x-0" : "-translate-x-full"}`}
       >
         <div className="flex-1 overflow-y-auto px-7 pb-6 pt-6 font-linden">
           <button
@@ -320,7 +376,7 @@ export default function Navbar(_props: NavbarProps) {
               height="26"
               viewBox="0 0 24 24"
               fill="none"
-              stroke={t.closeStroke}
+              stroke={phone.closeStroke}
               strokeWidth="1.2"
               strokeLinecap="round"
             >
@@ -338,9 +394,9 @@ export default function Navbar(_props: NavbarProps) {
           >
             ETHNIC WEAR
           </Link>
-          <ul className="mt-3">
+          <ul className={`${mooli.className} mt-3`}>
             {ETHNIC_WEAR.map((item) => (
-              <li key={item.label} className={`border-b ${t.drawerLine}`}>
+              <li key={item.label} className={`border-b ${phone.drawerLine}`}>
                 <Link
                   href={item.href}
                   onClick={closeAll}
@@ -361,9 +417,9 @@ export default function Navbar(_props: NavbarProps) {
           >
             WESTERN WEAR
           </Link>
-          <ul className="mt-3">
+          <ul className={`${mooli.className} mt-3`}>
             {WESTERN_WEAR.map((item) => (
-              <li key={item.label} className={`border-b ${t.drawerLine}`}>
+              <li key={item.label} className={`border-b ${phone.drawerLine}`}>
                 <Link
                   href={item.href}
                   onClick={closeAll}
@@ -376,85 +432,38 @@ export default function Navbar(_props: NavbarProps) {
             ))}
           </ul>
 
-          <ul className="mt-7">
-            {SPECIAL_COLLECTIONS.map((item) => (
-              <li key={item.label} className={`border-b ${t.drawerLine}`}>
-                <Link
-                  href={item.href}
-                  onClick={closeAll}
-                  tabIndex={drawerOpen ? 0 : -1}
-                  className="block py-3 text-[12px] tracking-[0.25em]"
-                >
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <Link
+            href={BRIDAL_PATH}
+            onClick={closeAll}
+            tabIndex={drawerOpen ? 0 : -1}
+            className="mt-7 block text-[15px] tracking-[0.18em]"
+          >
+            BRIDAL COLLECTION
+          </Link>
         </div>
 
         <div
-          className={`flex items-center justify-around border-t ${t.drawerLine} px-7 py-5`}
+          className={`flex items-center justify-around border-t ${phone.drawerLine} px-7 py-5`}
         >
-          <a
-            href="https://instagram.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Instagram"
-            tabIndex={drawerOpen ? 0 : -1}
-            className="transition-opacity duration-300 hover:opacity-60"
-          >
-            <svg
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
+          {SOCIALS.map((social) => (
+            <a
+              key={social.label}
+              href={social.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={social.label}
+              tabIndex={drawerOpen ? 0 : -1}
+              className="transition-opacity duration-300 hover:opacity-60"
             >
-              <rect x="3" y="3" width="18" height="18" rx="5" />
-              <circle cx="12" cy="12" r="4" />
-              <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
-            </svg>
-          </a>
-
-          <a
-            href="https://wa.me/"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="WhatsApp"
-            tabIndex={drawerOpen ? 0 : -1}
-            className="transition-opacity duration-300 hover:opacity-60"
-          >
-            <svg
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinejoin="round"
-            >
-              <path d="M3 21l1.6-4.8A9 9 0 1 1 8 19.5L3 21z" />
-              <path
-                d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.5-2-1-1 .8c-1-.4-2-1.4-2.4-2.4l.8-1-1-2L9 8.5z"
-                fill="currentColor"
-                stroke="none"
+              <Image
+                src={`/${social.icon}${iconSuffix}.png`}
+                alt=""
+                width={26}
+                height={26}
+                className={`${social.iconClass} object-contain`}
               />
-            </svg>
-          </a>
-
-          <a
-            href="https://facebook.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Facebook"
-            tabIndex={drawerOpen ? 0 : -1}
-            className="transition-opacity duration-300 hover:opacity-60"
-          >
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M14 8V6.5c0-.7.3-1 1-1h2V2h-3c-3 0-4.5 1.8-4.5 4.3V8H7v3.5h2.5V22H14V11.5h2.8L17.2 8H14z" />
-            </svg>
-          </a>
+            </a>
+          ))}
         </div>
       </aside>
     </>

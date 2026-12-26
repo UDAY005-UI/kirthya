@@ -7,22 +7,6 @@ describe("pricing", () => {
     expect(computeUnitPrice({ basePrice: 899900, variantDelta: 450000 })).toBe(1349900);
   });
 
-  it("adds customization fee", () => {
-    expect(
-      computeUnitPrice({ basePrice: 100000, variantDelta: 0, customization: { type: "fee", fee: 30000 } }),
-    ).toBe(130000);
-  });
-
-  it("uses admin-quoted price as the full unit price", () => {
-    expect(
-      computeUnitPrice({
-        basePrice: 100000,
-        variantDelta: 270000,
-        customization: { type: "quoted", finalPrice: 555500 },
-      }),
-    ).toBe(555500);
-  });
-
   it("rejects non-integer inputs and negative totals", () => {
     expect(() => computeUnitPrice({ basePrice: 100.5, variantDelta: 0 })).toThrow();
     expect(() => computeUnitPrice({ basePrice: 1000, variantDelta: -2000 })).toThrow(RangeError);

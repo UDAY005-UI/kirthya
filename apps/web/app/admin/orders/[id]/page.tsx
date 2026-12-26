@@ -126,7 +126,6 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
                           <p className={mutedCls}>
                             {item.sku} · Size {item.size}
                             {item.fulfillmentType === "MADE_TO_ORDER" && " · Made to order"}
-                            {item.customizationId && " · Customized"}
                           </p>
                         </td>
                         <td className="py-3 pr-4">{item.qty}</td>

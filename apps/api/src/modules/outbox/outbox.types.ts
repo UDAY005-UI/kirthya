@@ -29,23 +29,12 @@ export interface OrderCancelledPayload {
 }
 
 
-export interface CustomizationDecisionPayload {
-  customizationId: string;
-  userId: string;
-  productId: string;
-  status: "APPROVED" | "REJECTED";
-  finalPrice: number | null;
-  leadTime: number | null;
-  expiresAt: string | null;
-}
 
 export interface OutboxEventMap {
   "order.paid": OrderPaidPayload;
   "shipment.created": ShipmentCreatedPayload;
   "shipment.updated": ShipmentUpdatedPayload;
   "order.cancelled": OrderCancelledPayload;
-  "customization.approved": CustomizationDecisionPayload;
-  "customization.rejected": CustomizationDecisionPayload;
 }
 
 export type OutboxEventType = keyof OutboxEventMap;

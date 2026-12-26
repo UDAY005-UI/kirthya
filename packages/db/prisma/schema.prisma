@@ -21,7 +21,6 @@ model User {
   addresses      Address[]
   auditLogs      AuditLog[]
   cart           Cart?
-  customizations CustomizationRequest[]
   orders         Order[]
 }
 
@@ -74,7 +73,6 @@ model Product {
   isActive         Boolean                @default(true)
   isArchived       Boolean                @default(false)
   isCustomizable   Boolean                @default(false)
-  customizationFee Int                    @default(0)
   fulfillmentType  FulfillmentType        @default(READY_STOCK)
   leadTimeDays     Int                    @default(0)
   weightGrams      Int
@@ -85,7 +83,6 @@ model Product {
   sizeChart        Json?
   createdAt        DateTime               @default(now())
   updatedAt        DateTime               @updatedAt
-  customizations   CustomizationRequest[]
   category         Category               @relation(fields: [categoryId], references: [id])
   images           ProductImage[]
   variants         ProductVariant[]
@@ -139,39 +136,14 @@ model CartItem {
   cartId          String
   variantId       String
   qty             Int
-  customizationId String?               @unique
   createdAt       DateTime              @default(now())
   updatedAt       DateTime              @updatedAt
   cart            Cart                  @relation(fields: [cartId], references: [id], onDelete: Cascade)
-  customization   CustomizationRequest? @relation(fields: [customizationId], references: [id])
   variant         ProductVariant        @relation(fields: [variantId], references: [id], onDelete: Cascade)
 
   @@index([cartId])
 }
 
-model CustomizationRequest {
-  id         String              @id @default(cuid())
-  userId     String
-  productId  String
-  status     CustomizationStatus @default(PENDING)
-  notes      String
-  images     String[]
-  adminNotes String?
-  finalPrice Int?
-  leadTime   Int?
-  expiresAt  DateTime?
-  decidedAt  DateTime?
-  createdAt  DateTime            @default(now())
-  updatedAt  DateTime            @updatedAt
-  cartItem   CartItem?
-  product    Product             @relation(fields: [productId], references: [id])
-  user       User                @relation(fields: [userId], references: [id], onDelete: Cascade)
-  orderItems OrderItem[]
-
-  @@index([userId])
-  @@index([status])
-  @@index([createdAt])
-}
 
 model Order {
   id              String      @id @default(cuid())
@@ -205,7 +177,6 @@ model OrderItem {
   id                String                @id @default(cuid())
   orderId           String
   variantId         String
-  customizationId   String?
   productName       String
   sku               String
   size              Size
@@ -213,12 +184,10 @@ model OrderItem {
   unitPrice         Int
   basePrice         Int
   priceDelta        Int
-  customizationFee  Int                   @default(0)
   lineTotal         Int
   hsnCode           String?
   fulfillmentType   FulfillmentType
   createdAt         DateTime              @default(now())
-  customization     CustomizationRequest? @relation(fields: [customizationId], references: [id])
   order             Order                 @relation(fields: [orderId], references: [id], onDelete: Cascade)
   variant           ProductVariant        @relation(fields: [variantId], references: [id])
 
@@ -408,12 +377,6 @@ enum Size {
   FREE_SIZE
 }
 
-enum CustomizationStatus {
-  PENDING
-  APPROVED
-  REJECTED
-  EXPIRED
-}
 
 enum OrderStatus {
   PENDING_PAYMENT

@@ -44,27 +44,6 @@ describe("NotificationTriggers", () => {
     );
   });
 
-  it("queues the right email for an approved and a rejected customization", async () => {
-    const { registry, queue } = setup();
-
-    for (const h of registry.handlersFor("customization.approved")) {
-      await h.handle(message("customization.approved", { customizationId: "cust_1" }));
-    }
-    for (const h of registry.handlersFor("customization.rejected")) {
-      await h.handle(message("customization.rejected", { customizationId: "cust_2" }));
-    }
-
-    expect(queue.add).toHaveBeenCalledWith(
-      "send",
-      { kind: "customization_approved", customizationId: "cust_1" },
-      expect.objectContaining({ jobId: "customization_approved-cust_1" }),
-    );
-    expect(queue.add).toHaveBeenCalledWith(
-      "send",
-      { kind: "customization_rejected", customizationId: "cust_2" },
-      expect.objectContaining({ jobId: "customization_rejected-cust_2" }),
-    );
-  });
 
   it("queues refund emails only for refunds that have none yet", async () => {
     const { triggers, queue, prisma } = setup();

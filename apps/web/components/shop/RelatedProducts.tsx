@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { animate as tween, motion, useInView } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import ProductCard from "../ProductCard";
@@ -22,6 +23,7 @@ type Props = {
 const GAP = 12;
 const MAX_SCALE = 1;
 const TAP_THRESHOLD = 6;
+const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 type Stop = { at: number; scale: number };
 
@@ -79,6 +81,7 @@ export default function RelatedProducts({
     const layout = useMemo(() => createLayout(Math.max(count, 1)), [count]);
     const { half, getScale, getOffset, getX } = layout;
 
+    const sectionRef = useRef<HTMLElement>(null);
     const carouselRef = useRef<HTMLDivElement>(null);
     const positionRef = useRef(0);
     const targetRef = useRef(0);
@@ -91,6 +94,22 @@ export default function RelatedProducts({
 
     const [position, setPosition] = useState(0);
     const [cardWidth, setCardWidth] = useState(0);
+    const [spread, setSpread] = useState(0);
+
+    const entered = useInView(sectionRef, { once: true, amount: 0.35 });
+
+    useEffect(() => {
+        if (!entered) return;
+
+        const controls = tween(0, 1, {
+            duration: 1.6,
+            delay: 0.6,
+            ease: EASE,
+            onUpdate: setSpread,
+        });
+
+        return () => controls.stop();
+    }, [entered]);
 
     const animate = useCallback(() => {
         if (animationRef.current !== null) return;
@@ -252,50 +271,64 @@ export default function RelatedProducts({
 
     return (
         <section
+            ref={sectionRef}
             aria-label={title}
-            className="w-full overflow-hidden py-10 md:py-14"
+            className="ml-[calc(50%-50vw)] w-screen overflow-hidden bg-[#4a4f34] py-10 md:py-14"
         >
-            <h2 className="mb-8 text-center font-linden text-sm tracking-[0.3em] text-[#EBE9DF] md:mb-12 md:text-lg">
-                {title}
-            </h2>
-
-            <div
-                ref={carouselRef}
-                onPointerDown={handlePointerDown}
-                onPointerMove={handlePointerMove}
-                onPointerUp={handlePointerEnd}
-                onPointerCancel={handlePointerEnd}
-                onDragStart={(event) => event.preventDefault()}
-                className="grid w-full cursor-grab touch-pan-y select-none grid-cols-1 items-center justify-items-center overflow-x-clip active:cursor-grabbing"
+            <motion.h2
+                className="mb-8 text-center font-linden text-sm tracking-[0.3em] text-[#EBE9DF] md:mb-12 md:text-lg"
+                initial={{ opacity: 0, y: 40, letterSpacing: "0.5em" }}
+                animate={entered ? { opacity: 1, y: 0, letterSpacing: "0.3em" } : undefined}
+                transition={{ duration: 1.2, ease: EASE }}
             >
-                {items.map((item, index) => {
-                    const offset = getOffset(index, position);
-                    const distance = Math.abs(offset);
+                {title}
+            </motion.h2>
 
-                    return (
-                        <div
-                            key={item.id}
-                            data-product-card
-                            data-index={index}
-                            className="flex items-center justify-center [grid-area:1/1]"
-                            style={{
-                                transform: `translateX(${getX(offset, cardWidth)}px) scale(${getScale(distance)})`,
-                                zIndex: Math.round(100 - distance * 10),
-                                // Fades only while a card jumps from one end to the other.
-                                opacity: Math.min(1, (half - distance) * 2),
-                            }}
-                        >
-                            <ProductCard
-                                name={item.name}
-                                price={item.price}
-                                fabric={item.fabric}
-                                image={item.image}
-                                scale={MAX_SCALE}
-                            />
-                        </div>
-                    );
-                })}
-            </div>
+            <motion.div
+                initial={{ opacity: 0, y: 80, scale: 0.92 }}
+                animate={entered ? { opacity: 1, y: 0, scale: 1 } : undefined}
+                transition={{ duration: 1.1, delay: 0.2, ease: EASE }}
+            >
+                <div
+                    ref={carouselRef}
+                    onPointerDown={handlePointerDown}
+                    onPointerMove={handlePointerMove}
+                    onPointerUp={handlePointerEnd}
+                    onPointerCancel={handlePointerEnd}
+                    onDragStart={(event) => event.preventDefault()}
+                    className="grid w-full cursor-grab touch-pan-y select-none grid-cols-1 items-center justify-items-center overflow-x-clip active:cursor-grabbing"
+                >
+                    {items.map((item, index) => {
+                        const offset = getOffset(index, position);
+                        const distance = Math.abs(offset);
+                        const x = getX(offset, cardWidth) * spread;
+                        const scale = 1 + (getScale(distance) - 1) * spread;
+
+                        return (
+                            <div
+                                key={item.id}
+                                data-product-card
+                                data-index={index}
+                                className="flex items-center justify-center [grid-area:1/1]"
+                                style={{
+                                    transform: `translateX(${x}px) scale(${scale})`,
+                                    zIndex: Math.round(100 - distance * 10),
+                                    // Fades only while a card jumps from one end to the other.
+                                    opacity: Math.min(1, (half - distance) * 2),
+                                }}
+                            >
+                                <ProductCard
+                                    name={item.name}
+                                    price={item.price}
+                                    fabric={item.fabric}
+                                    image={item.image}
+                                    scale={MAX_SCALE}
+                                />
+                            </div>
+                        );
+                    })}
+                </div>
+            </motion.div>
 
             <nav aria-label={title} className="sr-only">
                 <ul>

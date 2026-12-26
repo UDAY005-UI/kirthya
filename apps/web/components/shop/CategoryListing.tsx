@@ -8,7 +8,6 @@ import { ApiError, apiFetch } from "../../lib/api-client";
 import { SITE_URL, STORE_NAME } from "../../lib/site";
 import type { StoreProduct } from "../../lib/store-types";
 import type { CategoryNode, Paginated } from "../../lib/types";
-import Navbar from "../layout/Navbar";
 import ProductCard from "./ProductCard";
 
 export type ListingSearchParams = { sub?: string; sort?: string; size?: string; min?: string; max?: string; page?: string };
@@ -161,8 +160,6 @@ export default async function CategoryListing({ slug, searchParams: sp }: { slug
 
   return (
     <main className={pageCls}>
-      <Navbar theme="dark" />
-
       <MotionConfig reducedMotion="user">
         <motion.div key={title} className="flex flex-col gap-[10px]" {...fade()}>
           <h1 className="break-words font-linden text-[1.618rem] font-normal leading-tight sm:text-[2.058rem] lg:text-[2.618rem]">{title}</h1>

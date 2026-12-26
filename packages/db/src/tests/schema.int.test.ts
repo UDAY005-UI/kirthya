@@ -88,7 +88,7 @@ describe('migrations', () => {
     const rows = await prisma.$queryRaw<{ table_name: string }[]>`
       SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'
     `;
-    const tables = rows.map((r) => r.table_name);
+    const tables = rows.map((r: { table_name: string }) => r.table_name);
     for (const t of [
       'User', 'Address', 'Category', 'Product', 'ProductImage', 'ProductVariant',
       'Cart', 'CartItem', 'CustomizationRequest', 'Order', 'OrderItem',

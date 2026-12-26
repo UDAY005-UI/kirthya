@@ -1,7 +1,7 @@
 import { Body, Controller, Get, HttpCode, Post, Put } from "@nestjs/common";
 import type { CartQuoteResponse } from "@repo/shared";
 import type { AuthUser } from "../auth/auth.types";
-import { CurrentUser, OptionalUser } from "../auth/current-user.decorator";
+import { CurrentUser } from "../auth/current-user.decorator";
 import { Public } from "../auth/public.decorator";
 import { UsersService } from "../users/users.service";
 import { CartMergeDto, CartQuoteDto, CartUpdateDto } from "./cart.dto";
@@ -19,9 +19,8 @@ export class CartController {
   @Public()
   @Post("quote")
   @HttpCode(200)
-  async quote(@OptionalUser() auth: AuthUser | undefined, @Body() body: CartQuoteDto): Promise<CartQuoteResponse> {
-    const userId = auth ? (await this.users.ensureUser(auth.clerkId)).id : undefined;
-    return this.quotes.quote(body.items, userId);
+  quote(@Body() body: CartQuoteDto): Promise<CartQuoteResponse> {
+    return this.quotes.quote(body.items);
   }
 
   @Get()

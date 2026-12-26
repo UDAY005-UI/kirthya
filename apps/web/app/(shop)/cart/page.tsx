@@ -2,7 +2,6 @@ import { MotionConfig } from "framer-motion";
 import * as motion from "framer-motion/client";
 import type { Metadata } from "next";
 import { Mooli } from "next/font/google";
-import CustomizationList from "../../../components/customization/CustomizationList";
 import Navbar from "../../../components/layout/Navbar";
 import CartLines from "../../../components/shop/CartLines";
 
@@ -38,7 +37,6 @@ export default function CartPage() {
         </motion.div>
 
         <motion.div className="mt-[68px] max-w-[800px]" {...fade(0.2)}>
-          <CustomizationList variant="cart" />
         </motion.div>
       </MotionConfig>
     </main>
