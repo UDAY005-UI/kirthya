@@ -22,9 +22,11 @@
     "db:migrate": "yarn workspace @repo/db db:migrate",
     "db:deploy": "yarn workspace @repo/db db:deploy",
     "db:studio": "yarn workspace @repo/db db:studio",
-    "db:reset": "yarn workspace @repo/db prisma migrate reset"
+    "db:reset": "yarn workspace @repo/db prisma migrate reset",
+    "postinstall": "husky"
   },
   "devDependencies": {
+    "husky": "^9.1.7",
     "prettier": "3.9.6",
     "turbo": "^2.11.10",
     "typescript": "7.0.2"
