@@ -72,14 +72,12 @@ export default function OrderView({ id }: { id: string }) {
   const status = statusQuery.data?.status;
   const order = orderQuery.data;
 
-  // Stop polling after 2 minutes. Restarts when timedOut is reset.
   useEffect(() => {
     if (timedOut) return;
     const timer = setTimeout(() => setTimedOut(true), POLL_WINDOW_MS);
     return () => clearTimeout(timer);
   }, [timedOut]);
 
-  // Once payment settles, refresh the order and cart.
   useEffect(() => {
     if (!status || status === "PENDING_PAYMENT") return;
     void qc.invalidateQueries({ queryKey: ["order", id] });
@@ -182,7 +180,7 @@ export default function OrderView({ id }: { id: string }) {
                     <div>
                       <p className="font-medium">{item.productName}</p>
                       <p className="text-sm text-black/60">
-                        Size {item.size === "FREE_SIZE" ? "Free size" : item.size} · Qty {item.qty}
+                        Size {item.size} · Qty {item.qty}
                       </p>
                     </div>
                     <p className="font-semibold">{formatInr(item.lineTotal)}</p>

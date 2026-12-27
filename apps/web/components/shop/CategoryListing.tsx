@@ -17,10 +17,7 @@ const SORTS = [
   { value: "price_asc", label: "Price: low to high" },
   { value: "price_desc", label: "Price: high to low" },
 ];
-const SIZE_OPTIONS = [
-  { value: "", label: "All sizes" },
-  ...SIZES.map((s) => ({ value: s, label: s === "FREE_SIZE" ? "Free size" : s })),
-];
+const SIZE_OPTIONS = [{ value: "", label: "All sizes" }, ...SIZES.map((s) => ({ value: s, label: s }))];
 const PAGE_SIZE = 12;
 
 const pageCls = "mx-auto w-full max-w-7xl px-4 pb-8 pt-36 font-[family-name:var(--yaldevi-font)] font-light text-black sm:px-6 lg:px-8";
@@ -54,7 +51,7 @@ function Chip({ href, active, label }: { href: string; active: boolean; label: s
 }
 
 type DropdownOption = { href: string; label: string; active: boolean };
-  
+
 function Dropdown({ label, options }: { label: string; options: DropdownOption[] }) {
   const current = options.find((o) => o.active)?.label ?? label;
 
@@ -175,7 +172,6 @@ export default async function CategoryListing({ slug, searchParams: sp }: { slug
           </motion.div>
         )}
 
-        {/* relative z-20 keeps the open dropdown above the animated product cards */}
         <motion.div className="relative z-20 mt-[42px]" {...fade(0.2)}>
           <form key={formKey} method="get" action={`/${slug}`} className="grid grid-cols-2 items-center gap-[16px] md:flex md:flex-wrap">
             {sub && <input type="hidden" name="sub" value={sub.slug} />}

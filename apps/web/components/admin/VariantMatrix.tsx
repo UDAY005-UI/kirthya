@@ -30,7 +30,7 @@ export default function VariantMatrix({ rows, basePrice, slug, errors, onChange 
 
   return (
     <div>
-      <table className={styles.matrix}>
+      <table className={`${styles.matrix} [&_tbody_tr:last-child]:border-b-0! [&_tbody_tr:last-child_td]:border-b-0!`}>
         <thead>
           <tr>
             <th>Sell</th>
@@ -54,7 +54,7 @@ export default function VariantMatrix({ rows, basePrice, slug, errors, onChange 
                     onChange={(e) => toggle(row, e.target.checked)}
                   />
                 </td>
-                <td>{row.size === "FREE_SIZE" ? "Free size" : row.size}</td>
+                <td>{row.size}</td>
                 <td>
                   <input
                     type="text"

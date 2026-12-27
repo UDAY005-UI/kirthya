@@ -374,7 +374,6 @@ enum Size {
   L
   XL
   XXL
-  FREE_SIZE
 }
 
 

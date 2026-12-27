@@ -54,7 +54,7 @@ function forgetCheckoutKey(): void {
   try {
     sessionStorage.removeItem(KEY_STORE);
   } catch {
-    // Storage can be unavailable; nothing to clean up then
+    return;
   }
 }
 
@@ -265,7 +265,7 @@ export default function CheckoutFlow() {
                           {line.productName}
                           <span className="text-black/60">
                             {" "}
-                            · Size {line.size === "FREE_SIZE" ? "Free size" : line.size} · Qty {line.qty}
+                            · Size {line.size} · Qty {line.qty}
                           </span>
                         </span>
                         <span className="shrink-0 font-semibold">{formatInr(line.lineTotal)}</span>

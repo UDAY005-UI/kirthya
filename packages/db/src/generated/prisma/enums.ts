@@ -31,8 +31,7 @@ export const Size = {
   M: 'M',
   L: 'L',
   XL: 'XL',
-  XXL: 'XXL',
-  FREE_SIZE: 'FREE_SIZE'
+  XXL: 'XXL'
 } as const
 
 export type Size = (typeof Size)[keyof typeof Size]

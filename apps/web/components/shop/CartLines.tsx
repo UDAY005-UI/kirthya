@@ -80,7 +80,7 @@ export default function CartLines({ layout }: { layout: "drawer" | "page" }) {
                   {line.productName}
                 </Link>
                 <div className="text-sm text-black/60">
-                  Size {line.size === "FREE_SIZE" ? "Free size" : line.size} · {formatInr(line.unitPrice)} each
+                  Size {line.size} · {formatInr(line.unitPrice)} each
                 </div>
                 <div className="mt-[10px] flex items-center gap-[10px]">
                   <button type="button" className={stepCls} aria-label={`Decrease quantity of ${line.productName}`} disabled={line.qty <= 1} onClick={() => void run(() => actions.setQty(ref, line.qty - 1))}>
