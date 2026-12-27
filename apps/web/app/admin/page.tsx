@@ -86,14 +86,22 @@ export default async function AdminDashboardPage({ searchParams }: Props) {
         </motion.div>
 
         <div className="mt-[26px] flex flex-wrap gap-[10px]">
-          {RANGES.map((range) => (
-            <Link
+          {RANGES.map((range, index) => (
+            <motion.div
               key={range}
-              href={range === 30 ? "/admin" : `/admin?days=${range}`}
-              className={`rounded-full px-[26px] py-2 text-sm font-semibold ${range === days ? "bg-black !text-white" : "bg-white text-black"}`}
+              {...fade(0.1 + index * 0.08)}
+              whileHover={{ y: -4, transition: { duration: 0.2 } }}
+              whileTap={{ scale: 0.94, transition: { duration: 0.1 } }}
             >
-              Last {range} days
-            </Link>
+              <Link
+                href={range === 30 ? "/admin" : `/admin?days=${range}`}
+                className={`block rounded-full px-[26px] py-2 text-sm font-semibold transition-colors duration-300 ${
+                  range === days ? "bg-black !text-white" : "bg-white text-black hover:bg-black/5"
+                }`}
+              >
+                Last {range} days
+              </Link>
+            </motion.div>
           ))}
         </div>
 
@@ -105,7 +113,7 @@ export default async function AdminDashboardPage({ searchParams }: Props) {
 
         {stats && (
           <>
-            <motion.div className="mt-[42px] grid gap-[16px] sm:grid-cols-2 lg:grid-cols-4" {...fade(0.1)}>
+            <motion.div className="mt-[42px] grid gap-[16px] sm:grid-cols-3" {...fade(0.2)}>
               <StatCard title="Paid orders" value={stats.orders.total} note={`${formatInr(stats.orders.revenue)} in sales`} />
               <StatCard
                 title="Payment success rate"
@@ -117,14 +125,9 @@ export default async function AdminDashboardPage({ searchParams }: Props) {
                 value={formatHours(stats.fulfilment.medianHoursToShip)}
                 note={`Typical time (median) for ${stats.fulfilment.orders} ready-stock order(s), until the courier picks up`}
               />
-              <StatCard
-                title="Refund rate"
-                value={formatPercent(stats.refunds.rate)}
-                note={`${formatInr(stats.refunds.amount)} refunded (${stats.refunds.count}) of ${formatInr(stats.refunds.captured)} collected`}
-              />
             </motion.div>
 
-            <motion.section aria-labelledby="orders-per-day" className={`${cardCls} mt-[68px] p-[26px]`} {...fade(0.2)}>
+            <motion.section aria-labelledby="orders-per-day" className={`${cardCls} mt-[68px] p-[26px]`} {...fade(0.3)}>
               <h2 id="orders-per-day" className={headingCls}>
                 Orders per day
               </h2>
@@ -134,7 +137,13 @@ export default async function AdminDashboardPage({ searchParams }: Props) {
               <ol className="mt-[26px] flex h-40 list-none items-end gap-[2px] border-b border-black/20 p-0" aria-hidden="true">
                 {stats.orders.perDay.map((d, i) => (
                   <li key={d.day} className="flex h-full flex-1 items-end" title={`${formatDay(d.day)}: ${d.orders} order(s), ${formatInr(d.revenue)}`}>
-                    <span className="min-h-[4px] w-full rounded-t bg-black" style={{ height: `${heights[i]}%` }} />
+                    <motion.span
+                      className="min-h-[4px] w-full origin-bottom rounded-t bg-black"
+                      style={{ height: `${heights[i]}%` }}
+                      initial={{ scaleY: 0 }}
+                      animate={{ scaleY: 1 }}
+                      transition={{ duration: 0.6, delay: 0.4 + i * 0.01 }}
+                    />
                   </li>
                 ))}
               </ol>
@@ -170,7 +179,7 @@ export default async function AdminDashboardPage({ searchParams }: Props) {
           </>
         )}
 
-        <motion.section aria-labelledby="profile-heading" className="mt-[68px]" {...fade(0.3)}>
+        <motion.section aria-labelledby="profile-heading" className="mt-[68px]" {...fade(0.4)}>
           <h2 id="profile-heading" className={headingCls}>
             Your profile
           </h2>
@@ -181,4 +190,4 @@ export default async function AdminDashboardPage({ searchParams }: Props) {
       </MotionConfig>
     </div>
   );
-} 
+}
