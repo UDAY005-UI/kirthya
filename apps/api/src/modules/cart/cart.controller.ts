@@ -1,14 +1,14 @@
-import { Body, Controller, Get, HttpCode, Post, Put } from "@nestjs/common";
-import type { CartQuoteResponse } from "@repo/shared";
-import type { AuthUser } from "../auth/auth.types";
-import { CurrentUser } from "../auth/current-user.decorator";
-import { Public } from "../auth/public.decorator";
-import { UsersService } from "../users/users.service";
-import { CartMergeDto, CartQuoteDto, CartUpdateDto } from "./cart.dto";
-import { CartService } from "./cart.service";
-import { QuoteService } from "./quote.service";
+import { Body, Controller, Get, HttpCode, Post, Put } from '@nestjs/common';
+import type { CartQuoteResponse } from '@repo/shared';
+import type { AuthUser } from '../auth/auth.types';
+import { CurrentUser } from '../auth/current-user.decorator';
+import { Public } from '../auth/public.decorator';
+import { UsersService } from '../users/users.service';
+import { CartMergeDto, CartQuoteDto, CartUpdateDto } from './cart.dto';
+import { CartService } from './cart.service';
+import { QuoteService } from './quote.service';
 
-@Controller("cart")
+@Controller('cart')
 export class CartController {
   constructor(
     private readonly carts: CartService,
@@ -17,7 +17,7 @@ export class CartController {
   ) {}
 
   @Public()
-  @Post("quote")
+  @Post('quote')
   @HttpCode(200)
   quote(@Body() body: CartQuoteDto): Promise<CartQuoteResponse> {
     return this.quotes.quote(body.items);
@@ -30,14 +30,20 @@ export class CartController {
   }
 
   @Put()
-  async replace(@CurrentUser() auth: AuthUser, @Body() body: CartUpdateDto): Promise<CartQuoteResponse> {
+  async replace(
+    @CurrentUser() auth: AuthUser,
+    @Body() body: CartUpdateDto,
+  ): Promise<CartQuoteResponse> {
     const user = await this.users.ensureUser(auth.clerkId);
     return this.carts.replace(user.id, body.items);
   }
 
-  @Post("merge")
+  @Post('merge')
   @HttpCode(200)
-  async merge(@CurrentUser() auth: AuthUser, @Body() body: CartMergeDto): Promise<CartQuoteResponse> {
+  async merge(
+    @CurrentUser() auth: AuthUser,
+    @Body() body: CartMergeDto,
+  ): Promise<CartQuoteResponse> {
     const user = await this.users.ensureUser(auth.clerkId);
     return this.carts.merge(user.id, body.items);
   }

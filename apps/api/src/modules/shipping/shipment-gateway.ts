@@ -1,4 +1,4 @@
-export const SHIPMENT_GATEWAY = Symbol("SHIPMENT_GATEWAY");
+export const SHIPMENT_GATEWAY = Symbol('SHIPMENT_GATEWAY');
 
 export interface ShipmentParty {
   name: string;
@@ -16,10 +16,21 @@ export interface ShipmentOrderInput {
   orderDate: Date;
   pickupLocation: string;
   customer: ShipmentParty;
-  items: { name: string; sku: string; units: number; sellingPriceInr: number; hsn: string | null }[];
+  items: {
+    name: string;
+    sku: string;
+    units: number;
+    sellingPriceInr: number;
+    hsn: string | null;
+  }[];
   shippingChargesInr: number;
   subTotalInr: number;
-  parcel: { lengthCm: number; breadthCm: number; heightCm: number; weightKg: number };
+  parcel: {
+    lengthCm: number;
+    breadthCm: number;
+    heightCm: number;
+    weightKg: number;
+  };
 }
 
 export interface CreatedShipment {
@@ -50,7 +61,10 @@ export interface TrackingSnapshot {
 export interface ShipmentGateway {
   createOrder(input: ShipmentOrderInput): Promise<CreatedShipment>;
   createReturnOrder(input: ShipmentOrderInput): Promise<CreatedShipment>;
-  assignAwb(srShipmentId: string, opts?: { isReturn?: boolean }): Promise<AssignedAwb>;
+  assignAwb(
+    srShipmentId: string,
+    opts?: { isReturn?: boolean },
+  ): Promise<AssignedAwb>;
   schedulePickup(srShipmentId: string): Promise<void>;
   generateLabel(srShipmentId: string): Promise<{ labelUrl: string }>;
   generateManifest(srShipmentId: string): Promise<{ manifestUrl: string }>;

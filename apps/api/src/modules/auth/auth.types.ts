@@ -1,4 +1,4 @@
-export type AppRole = "ADMIN" | "CUSTOMER";
+export type AppRole = 'ADMIN' | 'CUSTOMER';
 
 export interface AuthUser {
   clerkId: string;

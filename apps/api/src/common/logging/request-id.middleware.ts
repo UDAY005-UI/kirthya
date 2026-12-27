@@ -1,13 +1,16 @@
-import { Injectable, NestMiddleware } from "@nestjs/common";
-import { randomUUID } from "node:crypto";
-import type { IncomingMessage, ServerResponse } from "node:http";
+import { Injectable, NestMiddleware } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 
-const HEADER = "x-request-id";
+const HEADER = 'x-request-id';
 const SAFE_ID = /^[A-Za-z0-9._-]{8,128}$/;
 
 type WithId = IncomingMessage & { id?: string };
 
-export function resolveRequestId(req: IncomingMessage, res: ServerResponse): string {
+export function resolveRequestId(
+  req: IncomingMessage,
+  res: ServerResponse,
+): string {
   const r = req as WithId;
   if (r.id) return r.id;
 
@@ -16,7 +19,7 @@ export function resolveRequestId(req: IncomingMessage, res: ServerResponse): str
   const id = candidate && SAFE_ID.test(candidate) ? candidate : randomUUID();
 
   r.id = id;
-  if (!res.headersSent) res.setHeader("X-Request-Id", id);
+  if (!res.headersSent) res.setHeader('X-Request-Id', id);
   return id;
 }
 

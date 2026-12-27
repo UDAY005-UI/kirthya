@@ -1,5 +1,5 @@
-import { Inject, Injectable } from "@nestjs/common";
-import { Prisma, PrismaClient } from "@repo/db";
+import { Inject, Injectable } from '@nestjs/common';
+import { Prisma, PrismaClient } from '@repo/db';
 import {
   computeUnitPrice,
   IllegalTransitionError,
@@ -10,20 +10,22 @@ import {
   type OrderStatus,
   type OrderStatusResponse,
   type OrderSummary,
-  type PaymentStatus,
   type QuoteLine,
-} from "@repo/shared";
-import { ConflictError, NotFoundError } from "../../common/errors/domain-errors";
-import { AuditService } from "../audit/audit.service";
-import type { AddressSnapshot } from "../addresses/addresses.service";
-import { InventoryService } from "./inventory.service";
-import { OrderNumberService } from "./order-number.service";
+} from '@repo/shared';
+import {
+  ConflictError,
+  NotFoundError,
+} from '../../common/errors/domain-errors';
+import { AuditService } from '../audit/audit.service';
+import type { AddressSnapshot } from '../addresses/addresses.service';
+import { InventoryService } from './inventory.service';
+import { OrderNumberService } from './order-number.service';
 
 export const orderInclude = {
   items: true,
   shipments: {
-    include: { events: { orderBy: { occurredAt: "asc" } } },
-    orderBy: { createdAt: "asc" },
+    include: { events: { orderBy: { occurredAt: 'asc' } } },
+    orderBy: { createdAt: 'asc' },
   },
 } satisfies Prisma.OrderInclude;
 
@@ -42,7 +44,12 @@ export interface CreatePendingOrderInput {
   userId: string;
   idempotencyKey: string;
   lines: QuoteLine[];
-  totals: { subtotal: number; shippingFee: number; discount: number; total: number };
+  totals: {
+    subtotal: number;
+    shippingFee: number;
+    discount: number;
+    total: number;
+  };
   address: AddressSnapshot;
 }
 
@@ -60,7 +67,7 @@ export function toOrderResponse(o: OrderRow): OrderResponse {
     shippingFee: o.shippingFee,
     discount: o.discount,
     total: o.total,
-    currency: "INR",
+    currency: 'INR',
     addressSnapshot: (o.addressSnapshot ?? {}) as Record<string, unknown>,
     items: o.items.map((i) => ({
       id: i.id,
@@ -105,19 +112,29 @@ export class OrdersService {
 
     return this.prisma.$transaction(async (tx) => {
       const variants = await tx.productVariant.findMany({
-        where: { id: { in: [...new Set(input.lines.map((l) => l.variantId))] } },
+        where: {
+          id: { in: [...new Set(input.lines.map((l) => l.variantId))] },
+        },
         include: { product: true },
       });
       const byId = new Map(variants.map((v) => [v.id, v]));
 
       const items = input.lines.map((line) => {
         const variant = byId.get(line.variantId);
-        if (!variant) throw new ConflictError("An item in your cart is no longer available");
+        if (!variant)
+          throw new ConflictError(
+            'An item in your cart is no longer available',
+          );
         const { product } = variant;
 
-        const expected = computeUnitPrice({ basePrice: product.basePrice, variantDelta: variant.priceDelta });
+        const expected = computeUnitPrice({
+          basePrice: product.basePrice,
+          variantDelta: variant.priceDelta,
+        });
         if (expected !== line.unitPrice) {
-          throw new ConflictError("Prices changed while you were checking out. Please review your cart.");
+          throw new ConflictError(
+            'Prices changed while you were checking out. Please review your cart.',
+          );
         }
 
         return {
@@ -146,7 +163,9 @@ export class OrdersService {
           total: input.totals.total,
           addressSnapshot: input.address as unknown as Prisma.InputJsonValue,
           idempotencyKey: input.idempotencyKey,
-          expiresAt: new Date(Date.now() + PENDING_ORDER_EXPIRY_MINUTES * 60_000),
+          expiresAt: new Date(
+            Date.now() + PENDING_ORDER_EXPIRY_MINUTES * 60_000,
+          ),
           items: { create: items },
         },
         include: orderInclude,
@@ -155,8 +174,8 @@ export class OrdersService {
       await this.audit.record(
         {
           actorId: input.userId,
-          action: "order.create",
-          entityType: "Order",
+          action: 'order.create',
+          entityType: 'Order',
           entityId: order.id,
           after: { status: order.status, total: order.total },
         },
@@ -173,27 +192,31 @@ export class OrdersService {
     db?: Prisma.TransactionClient,
   ): Promise<{ from: OrderStatus; to: OrderStatus }> {
     const run = async (tx: Prisma.TransactionClient) => {
-      const current = await tx.order.findUnique({ where: { id: orderId }, select: { status: true } });
-      if (!current) throw new NotFoundError("Order", orderId);
+      const current = await tx.order.findUnique({
+        where: { id: orderId },
+        select: { status: true },
+      });
+      if (!current) throw new NotFoundError('Order', orderId);
 
-      const from = current.status as OrderStatus;
+      const from = current.status;
       const to = assertTransition(from, next, ORDER_TRANSITIONS);
 
       const result = await tx.order.updateMany({
         where: { id: orderId, status: current.status },
         data: {
           status: to,
-          ...(to === "PAID" ? { paidAt: new Date() } : {}),
-          ...(to === "CANCELLED" ? { cancelledAt: new Date() } : {}),
+          ...(to === 'PAID' ? { paidAt: new Date() } : {}),
+          ...(to === 'CANCELLED' ? { cancelledAt: new Date() } : {}),
         },
       });
-      if (result.count === 0) throw new ConflictError("Order status changed, please retry");
+      if (result.count === 0)
+        throw new ConflictError('Order status changed, please retry');
 
       await this.audit.record(
         {
           actorId: ctx.actorId ?? null,
-          action: "order.status",
-          entityType: "Order",
+          action: 'order.status',
+          entityType: 'Order',
           entityId: orderId,
           before: { status: from },
           after: { status: to, ...(ctx.reason ? { reason: ctx.reason } : {}) },
@@ -209,14 +232,18 @@ export class OrdersService {
   async cancelPending(orderId: string, reason: string): Promise<boolean> {
     const order = await this.prisma.order.findUnique({
       where: { id: orderId },
-      select: { status: true, items: { select: { variantId: true, qty: true } } },
+      select: {
+        status: true,
+        items: { select: { variantId: true, qty: true } },
+      },
     });
-    if (!order || order.status !== "PENDING_PAYMENT") return false;
+    if (!order || order.status !== 'PENDING_PAYMENT') return false;
 
     try {
-      await this.transition(orderId, "CANCELLED", { actorId: null, reason });
+      await this.transition(orderId, 'CANCELLED', { actorId: null, reason });
     } catch (err) {
-      if (err instanceof ConflictError || err instanceof IllegalTransitionError) return false;
+      if (err instanceof ConflictError || err instanceof IllegalTransitionError)
+        return false;
       throw err;
     }
 
@@ -224,16 +251,26 @@ export class OrdersService {
     return true;
   }
 
-  async listForUser(userId: string, page: number, limit: number): Promise<OrderPage> {
+  async listForUser(
+    userId: string,
+    page: number,
+    limit: number,
+  ): Promise<OrderPage> {
     const where = { userId };
     const [total, rows] = await Promise.all([
       this.prisma.order.count({ where }),
       this.prisma.order.findMany({
         where,
-        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         skip: (page - 1) * limit,
         take: limit,
-        select: { id: true, orderNumber: true, status: true, total: true, createdAt: true },
+        select: {
+          id: true,
+          orderNumber: true,
+          status: true,
+          total: true,
+          createdAt: true,
+        },
       }),
     ]);
 
@@ -253,28 +290,38 @@ export class OrdersService {
   }
 
   async getForUser(userId: string, id: string): Promise<OrderResponse> {
-    const order = await this.prisma.order.findFirst({ where: { id, userId }, include: orderInclude });
-    if (!order) throw new NotFoundError("Order", id);
+    const order = await this.prisma.order.findFirst({
+      where: { id, userId },
+      include: orderInclude,
+    });
+    if (!order) throw new NotFoundError('Order', id);
     return toOrderResponse(order);
   }
 
-  async getStatusForUser(userId: string, id: string): Promise<OrderStatusResponse> {
+  async getStatusForUser(
+    userId: string,
+    id: string,
+  ): Promise<OrderStatusResponse> {
     const order = await this.prisma.order.findFirst({
       where: { id, userId },
       select: {
         id: true,
         orderNumber: true,
         status: true,
-        payments: { select: { status: true }, orderBy: { createdAt: "desc" }, take: 1 },
+        payments: {
+          select: { status: true },
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+        },
       },
     });
-    if (!order) throw new NotFoundError("Order", id);
+    if (!order) throw new NotFoundError('Order', id);
 
     return {
       id: order.id,
       orderNumber: order.orderNumber,
       status: order.status,
-      paymentStatus: (order.payments[0]?.status as PaymentStatus | undefined) ?? null,
+      paymentStatus: order.payments[0]?.status ?? null,
     };
   }
 }

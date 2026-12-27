@@ -1,116 +1,253 @@
-import { ShipmentReconcileService } from "../shipping/shipment-reconcile.service";
-import { createShippingHarness, type ShippingHarness } from "../shipping/shipping.test-utils";
+import type { PrismaClient } from '@repo/db';
+import {
+  ConflictError,
+  ExternalServiceError,
+  NotFoundError,
+} from '../../common/errors/domain-errors';
+import type { OutboxService } from '../outbox/outbox.service';
+import type { RefundsService } from '../payments/refunds.service';
+import type { ShippingService } from '../shipping/shipping.service';
+import { OrderCancelService } from './order-cancel.service';
+import type { OrdersService } from './orders.service';
 
-const hoursAgo = (h: number): Date => new Date(Date.now() - h * 3600_000);
+function setup(
+  over: Record<string, unknown> = {},
+  shipments: Record<string, unknown>[] = [],
+) {
+  const order: Record<string, unknown> = {
+    id: 'order_1',
+    orderNumber: 'KRT-1',
+    userId: 'user_1',
+    status: 'PAID',
+    paidAt: new Date(),
+    items: [{ variantId: 'var_1', qty: 2 }],
+    shipments,
+    payments: [{ id: 'pay_1', errorCode: null }],
+    ...over,
+  };
+  const tx = { productVariant: { update: jest.fn() } };
+  const prisma = {
+    order: { findUnique: jest.fn(() => Promise.resolve(order)) },
+    $transaction: jest.fn((fn: (t: typeof tx) => unknown) =>
+      Promise.resolve(fn(tx)),
+    ),
+  };
+  const orders = {
+    cancelPending: jest.fn().mockResolvedValue(true),
+    transition: jest.fn((_id: string, next: string) => {
+      order.status = next;
+      return Promise.resolve();
+    }),
+  };
+  const shipping = { cancelShipment: jest.fn() };
+  const refunds = {
+    createRefund: jest
+      .fn()
+      .mockResolvedValue({ id: 'rf_1', status: 'PROCESSED' }),
+  };
+  const outbox = { add: jest.fn() };
 
-describe("ShipmentReconcileService (integration, real Postgres + Redis)", () => {
-  let h: ShippingHarness;
-  let service: ShipmentReconcileService;
+  const service = new OrderCancelService(
+    prisma as unknown as PrismaClient,
+    orders as unknown as OrdersService,
+    shipping as unknown as ShippingService,
+    refunds as unknown as RefundsService,
+    outbox as unknown as OutboxService,
+  );
+  return { service, order, tx, orders, shipping, refunds, outbox };
+}
 
-  beforeAll(async () => {
-    h = await createShippingHarness();
-    service = new ShipmentReconcileService(h.prisma, h.gateway, h.tracking, h.shipping, h.redis);
-  }, 60_000);
+describe('OrderCancelService (admin)', () => {
+  it.each(['PAID', 'IN_PRODUCTION', 'READY_TO_SHIP'])(
+    'cancels a %s order, restores stock and refunds in full',
+    async (status) => {
+      const { service, tx, orders, refunds, outbox } = setup({ status });
 
-  afterAll(async () => {
-    await h.cleanup();
-  }, 60_000);
+      const result = await service.cancelAsAdmin(
+        'admin_1',
+        'order_1',
+        'client request',
+      );
 
-  beforeEach(() => {
-    h.gateway.calls.length = 0;
-    h.gateway.failures.clear();
-    h.queue.add.mockClear();
+      expect(result).toEqual({
+        orderId: 'order_1',
+        orderStatus: 'REFUNDED',
+        refund: 'initiated',
+      });
+      expect(orders.transition).toHaveBeenNthCalledWith(
+        1,
+        'order_1',
+        'CANCELLED',
+        { actorId: 'admin_1', reason: 'client request' },
+        tx,
+      );
+      expect(tx.productVariant.update).toHaveBeenCalledWith({
+        where: { id: 'var_1' },
+        data: { stock: { increment: 2 } },
+      });
+      expect(outbox.add).toHaveBeenCalledWith(
+        tx,
+        'order.cancelled',
+        'order_1',
+        expect.objectContaining({ byAdmin: true }),
+      );
+      expect(refunds.createRefund).toHaveBeenCalledWith(
+        expect.objectContaining({
+          paymentId: 'pay_1',
+          reference: 'cancel:order_1',
+          createdBy: 'admin_1',
+        }),
+      );
+      expect(orders.transition).toHaveBeenLastCalledWith(
+        'order_1',
+        'REFUNDED',
+        expect.anything(),
+      );
+    },
+  );
+
+  it('cancels the unshipped Shiprocket order first', async () => {
+    const { service, shipping } = setup({ status: 'READY_TO_SHIP' }, [
+      { id: 'ship_1', isReturn: false, status: 'PICKUP_SCHEDULED' },
+    ]);
+
+    await service.cancelAsAdmin('admin_1', 'order_1', 'reason');
+
+    expect(shipping.cancelShipment).toHaveBeenCalledWith('ship_1');
   });
 
-  const makeStale = (shipmentId: string, hours = 5) =>
-    h.prisma.shipment.update({ where: { id: shipmentId }, data: { updatedAt: hoursAgo(hours) } });
+  it.each([
+    'SHIPPED',
+    'OUT_FOR_DELIVERY',
+    'DELIVERED',
+    'RTO',
+    'RETURN_REQUESTED',
+    'REFUNDED',
+  ])('refuses a %s order', async (status) => {
+    const { service, orders, refunds } = setup({ status });
 
-  it("recovers a delivery whose webhook never arrived", async () => {
-    const { order, shipment, awb } = await h.seed({ orderStatus: "SHIPPED", shipmentStatus: "SHIPPED" });
-    await makeStale(shipment.id);
-    h.gateway.snapshots.set(awb, {
-      currentStatus: "DELIVERED",
-      trackUrl: "https://track.test/x",
-      etd: null,
-      scans: [
-        { label: "IN TRANSIT", activity: null, location: "Hub", occurredAt: new Date("2026-12-13T10:00:00Z") },
-        { label: "DELIVERED", activity: "Delivered", location: "Kolkata", occurredAt: new Date("2026-12-14T07:50:00Z") },
-      ],
+    await expect(
+      service.cancelAsAdmin('admin_1', 'order_1', 'reason'),
+    ).rejects.toBeInstanceOf(ConflictError);
+    expect(orders.transition).not.toHaveBeenCalled();
+    expect(refunds.createRefund).not.toHaveBeenCalled();
+  });
+
+  it('refuses when the courier already picked up, even if the order status has not caught up', async () => {
+    const { service, shipping, orders } = setup({ status: 'READY_TO_SHIP' }, [
+      { id: 'ship_1', isReturn: false, status: 'SHIPPED' },
+    ]);
+
+    await expect(
+      service.cancelAsAdmin('admin_1', 'order_1', 'reason'),
+    ).rejects.toBeInstanceOf(ConflictError);
+    expect(shipping.cancelShipment).not.toHaveBeenCalled();
+    expect(orders.transition).not.toHaveBeenCalled();
+  });
+
+  it('changes nothing if Shiprocket refuses the cancellation', async () => {
+    const { service, shipping, orders, tx, refunds } = setup(
+      { status: 'READY_TO_SHIP' },
+      [{ id: 'ship_1', isReturn: false, status: 'PICKUP_SCHEDULED' }],
+    );
+    shipping.cancelShipment.mockRejectedValue(
+      new ExternalServiceError('Shiprocket', 'already picked up'),
+    );
+
+    await expect(
+      service.cancelAsAdmin('admin_1', 'order_1', 'reason'),
+    ).rejects.toBeInstanceOf(ExternalServiceError);
+    expect(orders.transition).not.toHaveBeenCalled();
+    expect(tx.productVariant.update).not.toHaveBeenCalled();
+    expect(refunds.createRefund).not.toHaveBeenCalled();
+  });
+
+  it('cancels an unpaid order without touching stock or refunds', async () => {
+    const { service, orders, tx, refunds } = setup({
+      status: 'PENDING_PAYMENT',
+      paidAt: null,
+      payments: [],
     });
 
-    const result = await service.reconcileTracking();
+    const result = await service.cancelAsAdmin(
+      'admin_1',
+      'order_1',
+      'abandoned',
+    );
 
-    expect(result.updated).toBeGreaterThanOrEqual(1);
-    expect((await h.shipmentOf(shipment.id)).status).toBe("DELIVERED");
-    expect(await h.orderStatus(order.id)).toBe("DELIVERED");
-    expect(await h.eventCount(shipment.id)).toBe(2);
-    expect(await h.outboxCount(shipment.id)).toBe(1);
+    expect(result).toEqual({
+      orderId: 'order_1',
+      orderStatus: 'CANCELLED',
+      refund: 'none',
+    });
+    expect(orders.cancelPending).toHaveBeenCalledWith('order_1', 'abandoned');
+    expect(tx.productVariant.update).not.toHaveBeenCalled();
+    expect(refunds.createRefund).not.toHaveBeenCalled();
   });
 
-  it("running it again changes nothing", async () => {
-    const { shipment, awb } = await h.seed({ orderStatus: "SHIPPED", shipmentStatus: "SHIPPED" });
-    await makeStale(shipment.id);
-    h.gateway.snapshots.set(awb, {
-      currentStatus: "DELIVERED",
-      trackUrl: null,
-      etd: null,
-      scans: [{ label: "DELIVERED", activity: null, location: null, occurredAt: new Date("2026-12-14T07:50:00Z") }],
+  it('keeps the order CANCELLED and reports a failed refund instead of throwing', async () => {
+    const { service, refunds } = setup({ status: 'PAID' });
+    refunds.createRefund.mockRejectedValue(
+      new ExternalServiceError('Razorpay', 'timeout'),
+    );
+
+    await expect(
+      service.cancelAsAdmin('admin_1', 'order_1', 'reason'),
+    ).resolves.toEqual({
+      orderId: 'order_1',
+      orderStatus: 'CANCELLED',
+      refund: 'failed',
+    });
+  });
+
+  it('cancelling again after a failed refund retries only the refund', async () => {
+    const { service, tx, orders, refunds } = setup({ status: 'CANCELLED' });
+
+    const result = await service.cancelAsAdmin('admin_1', 'order_1', 'reason');
+
+    expect(result.orderStatus).toBe('REFUNDED');
+    expect(tx.productVariant.update).not.toHaveBeenCalled(); // stock is restored only once
+    expect(refunds.createRefund).toHaveBeenCalledWith(
+      expect.objectContaining({ reference: 'cancel:order_1' }),
+    );
+    expect(orders.transition).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('OrderCancelService (customer)', () => {
+  it('can cancel their own PAID order', async () => {
+    const { service, outbox } = setup({ status: 'PAID' });
+
+    const result = await service.cancelAsCustomer('user_1', 'order_1');
+
+    expect(result.orderStatus).toBe('REFUNDED');
+    expect(outbox.add).toHaveBeenCalledWith(
+      expect.anything(),
+      'order.cancelled',
+      'order_1',
+      expect.objectContaining({ byAdmin: false }),
+    );
+  });
+
+  it.each(['IN_PRODUCTION', 'READY_TO_SHIP', 'SHIPPED'])(
+    'cannot cancel a %s order',
+    async (status) => {
+      const { service } = setup({ status });
+      await expect(
+        service.cancelAsCustomer('user_1', 'order_1'),
+      ).rejects.toBeInstanceOf(ConflictError);
+    },
+  );
+
+  it("cannot cancel someone else's order, and cannot tell it exists", async () => {
+    const { service, orders } = setup({
+      status: 'PAID',
+      userId: 'someone_else',
     });
 
-    await service.reconcileTracking();
-    await makeStale(shipment.id); 
-    await service.reconcileTracking(); 
-
-    expect(await h.eventCount(shipment.id)).toBe(1);
-    expect(await h.outboxCount(shipment.id)).toBe(1);
-  });
-
-  it("skips shipments that were updated recently or are already finished", async () => {
-    const fresh = await h.seed({ orderStatus: "SHIPPED", shipmentStatus: "SHIPPED" });
-    const done = await h.seed({ orderStatus: "DELIVERED", shipmentStatus: "DELIVERED" });
-    await makeStale(done.shipment.id);
-
-    await service.reconcileTracking();
-
-    const tracked = h.gateway.calls.filter((c) => c.step === "track").map((c) => c.arg);
-    expect(tracked).not.toContain(fresh.awb);
-    expect(tracked).not.toContain(done.awb);
-  });
-
-  it("keeps going when one shipment cannot be checked", async () => {
-    const broken = await h.seed({ orderStatus: "SHIPPED", shipmentStatus: "SHIPPED", awb: `AWB-BROKEN-${h.suffix}` });
-    const ok = await h.seed({ orderStatus: "SHIPPED", shipmentStatus: "SHIPPED" });
-    await makeStale(broken.shipment.id, 6);
-    await makeStale(ok.shipment.id, 5);
-
-    const real = h.gateway.track.bind(h.gateway);
-    jest.spyOn(h.gateway, "track").mockImplementation(async (awb: string) => {
-      if (awb === broken.awb) throw new Error("Shiprocket down");
-      return real(awb);
-    });
-    h.gateway.snapshots.set(ok.awb, {
-      currentStatus: "DELIVERED",
-      trackUrl: null,
-      etd: null,
-      scans: [{ label: "DELIVERED", activity: null, location: null, occurredAt: new Date("2026-12-14T07:50:00Z") }],
-    });
-
-    await service.reconcileTracking();
-
-    expect((await h.shipmentOf(ok.shipment.id)).status).toBe("DELIVERED");
-    expect((await h.shipmentOf(broken.shipment.id)).status).toBe("SHIPPED");
-    jest.restoreAllMocks();
-  });
-
-  it("queues shipments left half-created, and ignores recent ones", async () => {
-    const stuck = await h.seed({ orderStatus: "PAID", shipmentStatus: "PENDING_CREATION", awb: null });
-    const recent = await h.seed({ orderStatus: "PAID", shipmentStatus: "PENDING_CREATION", awb: null });
-    await makeStale(stuck.shipment.id, 1);
-
-    await service.requeueIncomplete();
-
-    const orderIds = h.queue.add.mock.calls.filter(([name]) => name === "create").map(([, data]) => data.orderId);
-    expect(orderIds).toContain(stuck.order.id);
-    expect(orderIds).not.toContain(recent.order.id);
+    await expect(
+      service.cancelAsCustomer('user_1', 'order_1'),
+    ).rejects.toBeInstanceOf(NotFoundError);
+    expect(orders.transition).not.toHaveBeenCalled();
   });
 });

@@ -25,8 +25,8 @@ export interface ClerkDeletedUser {
 }
 
 export type ClerkWebhookEvent =
-  | { type: "user.created" | "user.updated"; data: ClerkWebhookUser }
-  | { type: "user.deleted"; data: ClerkDeletedUser }
+  | { type: 'user.created' | 'user.updated'; data: ClerkWebhookUser }
+  | { type: 'user.deleted'; data: ClerkDeletedUser }
   | { type: string; data: unknown };
 
 export interface ClerkUserSnapshot {
@@ -34,5 +34,5 @@ export interface ClerkUserSnapshot {
   email: string | null;
   phone: string | null;
   name: string | null;
-  role: "ADMIN" | "CUSTOMER";
+  role: 'ADMIN' | 'CUSTOMER';
 }

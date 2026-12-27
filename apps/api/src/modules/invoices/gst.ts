@@ -1,4 +1,4 @@
-import type { AddressSnapshot } from "../addresses/addresses.service";
+import type { AddressSnapshot } from '../addresses/addresses.service';
 export const GST_THRESHOLD_PAISE = 250_000;
 export const GST_RATE_LOW = 5;
 export const GST_RATE_HIGH = 18;
@@ -43,7 +43,12 @@ export interface InvoiceData {
   date: string;
   orderNumber: string;
   gstRegistered: boolean;
-  seller: { name: string; address: string; state: string; gstin: string | null };
+  seller: {
+    name: string;
+    address: string;
+    state: string;
+    gstin: string | null;
+  };
   buyer: { name: string; address: string; state: string; pincode: string };
   placeOfSupply: string;
   interState: boolean;
@@ -53,9 +58,13 @@ export interface InvoiceData {
   totals: InvoiceTotals;
 }
 
-export const normalizeState = (state: string): string => state.toLowerCase().replace(/[^a-z]/g, "");
+export const normalizeState = (state: string): string =>
+  state.toLowerCase().replace(/[^a-z]/g, '');
 
-export function allocateDiscount(lineTotals: number[], discount: number): number[] {
+export function allocateDiscount(
+  lineTotals: number[],
+  discount: number,
+): number[] {
   const sum = lineTotals.reduce((a, b) => a + b, 0);
   if (discount <= 0 || sum <= 0) return lineTotals.map(() => 0);
 
@@ -64,7 +73,11 @@ export function allocateDiscount(lineTotals: number[], discount: number): number
   return shares;
 }
 
-function splitTax(gross: number, rate: number, interState: boolean): Pick<InvoiceLine, "taxable" | "cgst" | "sgst" | "igst"> {
+function splitTax(
+  gross: number,
+  rate: number,
+  interState: boolean,
+): Pick<InvoiceLine, 'taxable' | 'cgst' | 'sgst' | 'igst'> {
   if (rate === 0) return { taxable: gross, cgst: 0, sgst: 0, igst: 0 };
 
   const tax = Math.round((gross * rate) / (100 + rate));
@@ -92,8 +105,12 @@ export interface ComputedInvoice {
 }
 
 export function computeInvoice(input: ComputeInput): ComputedInvoice {
-  const interState = normalizeState(input.sellerState) !== normalizeState(input.buyerState);
-  const shares = allocateDiscount(input.items.map((i) => i.lineTotal), input.discount);
+  const interState =
+    normalizeState(input.sellerState) !== normalizeState(input.buyerState);
+  const shares = allocateDiscount(
+    input.items.map((i) => i.lineTotal),
+    input.discount,
+  );
 
   const lines: InvoiceLine[] = input.items.map((item, i) => {
     const rate = input.gstRegistered ? gstRateForUnitPrice(item.unitPrice) : 0;
@@ -109,11 +126,14 @@ export function computeInvoice(input: ComputeInput): ComputedInvoice {
     };
   });
 
-  const shippingRate = lines.reduce((max, l) => Math.max(max, l.ratePercent), 0);
+  const shippingRate = lines.reduce(
+    (max, l) => Math.max(max, l.ratePercent),
+    0,
+  );
   const shipping: InvoiceLine | null =
     input.shippingFee > 0
       ? {
-          name: "Shipping",
+          name: 'Shipping',
           hsn: null,
           qty: 1,
           unitPrice: input.shippingFee,
@@ -124,7 +144,8 @@ export function computeInvoice(input: ComputeInput): ComputedInvoice {
       : null;
 
   const all = shipping ? [...lines, shipping] : lines;
-  const sum = (pick: (l: InvoiceLine) => number): number => all.reduce((acc, l) => acc + pick(l), 0);
+  const sum = (pick: (l: InvoiceLine) => number): number =>
+    all.reduce((acc, l) => acc + pick(l), 0);
   const cgst = sum((l) => l.cgst);
   const sgst = sum((l) => l.sgst);
   const igst = sum((l) => l.igst);
@@ -133,7 +154,14 @@ export function computeInvoice(input: ComputeInput): ComputedInvoice {
     lines,
     shipping,
     interState,
-    totals: { taxable: sum((l) => l.taxable), cgst, sgst, igst, tax: cgst + sgst + igst, total: sum((l) => l.total) },
+    totals: {
+      taxable: sum((l) => l.taxable),
+      cgst,
+      sgst,
+      igst,
+      tax: cgst + sgst + igst,
+      total: sum((l) => l.total),
+    },
   };
 }
 
@@ -141,7 +169,7 @@ export interface BuildInvoiceArgs {
   number: string;
   issuedAt: Date;
   orderNumber: string;
-  seller: InvoiceData["seller"];
+  seller: InvoiceData['seller'];
   address: Partial<AddressSnapshot>;
   items: InvoiceItemInput[];
   shippingFee: number;
@@ -150,7 +178,7 @@ export interface BuildInvoiceArgs {
 }
 
 export function buildInvoiceData(a: BuildInvoiceArgs): InvoiceData {
-  const buyerState = a.address.state ?? "";
+  const buyerState = a.address.state ?? '';
   const computed = computeInvoice({
     items: a.items,
     shippingFee: a.shippingFee,
@@ -161,7 +189,9 @@ export function buildInvoiceData(a: BuildInvoiceArgs): InvoiceData {
   });
 
   if (computed.totals.total !== a.orderTotal) {
-    throw new Error(`Invoice total ${computed.totals.total} does not match order total ${a.orderTotal}`);
+    throw new Error(
+      `Invoice total ${computed.totals.total} does not match order total ${a.orderTotal}`,
+    );
   }
 
   return {
@@ -171,10 +201,18 @@ export function buildInvoiceData(a: BuildInvoiceArgs): InvoiceData {
     gstRegistered: a.seller.gstin !== null,
     seller: a.seller,
     buyer: {
-      name: a.address.receiverName ?? "Customer",
-      address: [a.address.house, a.address.street, a.address.area, a.address.landmark, a.address.city].filter(Boolean).join(", "),
+      name: a.address.receiverName ?? 'Customer',
+      address: [
+        a.address.house,
+        a.address.street,
+        a.address.area,
+        a.address.landmark,
+        a.address.city,
+      ]
+        .filter(Boolean)
+        .join(', '),
       state: buyerState,
-      pincode: a.address.pincode ?? "",
+      pincode: a.address.pincode ?? '',
     },
     placeOfSupply: buyerState,
     interState: computed.interState,
@@ -187,9 +225,10 @@ export function buildInvoiceData(a: BuildInvoiceArgs): InvoiceData {
 
 export function financialYear(date: Date): string {
   const ist = new Date(date.getTime() + 5.5 * 3600 * 1000);
-  const start = ist.getUTCMonth() >= 3 ? ist.getUTCFullYear() : ist.getUTCFullYear() - 1;
-  return `${String(start % 100).padStart(2, "0")}${String((start + 1) % 100).padStart(2, "0")}`;
+  const start =
+    ist.getUTCMonth() >= 3 ? ist.getUTCFullYear() : ist.getUTCFullYear() - 1;
+  return `${String(start % 100).padStart(2, '0')}${String((start + 1) % 100).padStart(2, '0')}`;
 }
 
 export const formatInvoiceNumber = (fy: string, sequence: number): string =>
-  `INV/${fy}/${String(sequence).padStart(6, "0")}`;
+  `INV/${fy}/${String(sequence).padStart(6, '0')}`;

@@ -1,18 +1,22 @@
 /** Everything that comes from the database or a customer goes through esc() before it reaches the HTML. */
 export function esc(value: string): string {
   return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 export function button(url: string, label: string): string {
   return `<a href="${esc(url)}" style="display:inline-block;background:#1a1a1a;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:6px;font-weight:600;">${esc(label)}</a>`;
 }
 
-export function layout(opts: { storeName: string; preheader: string; bodyHtml: string }): string {
+export function layout(opts: {
+  storeName: string;
+  preheader: string;
+  bodyHtml: string;
+}): string {
   return `<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>

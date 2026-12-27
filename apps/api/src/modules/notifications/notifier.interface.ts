@@ -1,4 +1,4 @@
-export const EMAIL_PROVIDER = Symbol("EMAIL_PROVIDER");
+export const EMAIL_PROVIDER = Symbol('EMAIL_PROVIDER');
 
 export interface EmailMessage {
   to: string;
@@ -18,26 +18,26 @@ export class EmailSendError extends Error {
     readonly retryable: boolean,
   ) {
     super(message);
-    this.name = "EmailSendError";
+    this.name = 'EmailSendError';
   }
 }
 
 export type NotificationJob =
-  | { kind: "order_confirmed"; orderId: string }
-  | { kind: "refund_processed"; refundId: string };
+  | { kind: 'order_confirmed'; orderId: string }
+  | { kind: 'refund_processed'; refundId: string };
 
-export type NotificationKind = NotificationJob["kind"];
+export type NotificationKind = NotificationJob['kind'];
 
 export function notificationJobKey(job: NotificationJob): string {
   switch (job.kind) {
-    case "order_confirmed":
+    case 'order_confirmed':
       return `${job.kind}-${job.orderId}`;
-    case "refund_processed":
+    case 'refund_processed':
       return `${job.kind}-${job.refundId}`;
   }
 }
 
 export const NOTIFICATION_JOB_OPTIONS = {
   attempts: 10,
-  backoff: { type: "exponential" as const, delay: 300_000 },
+  backoff: { type: 'exponential' as const, delay: 300_000 },
 };

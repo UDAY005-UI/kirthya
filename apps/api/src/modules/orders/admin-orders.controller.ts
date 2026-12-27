@@ -1,9 +1,18 @@
-import { Controller, Get, Param, Query } from "@nestjs/common";
-import { ORDER_STATUSES, PAYMENT_STATUSES, SHIPMENT_STATUSES } from "@repo/shared";
-import { z } from "zod";
-import { createZodDto } from "../../common/validation/zod-dto";
-import { AdminOnly } from "../auth/roles.decorator";
-import { AdminOrdersService, type AdminOrderDetail, type AdminOrderSummary, type AdminPage } from "./admin-orders.service";
+import { Controller, Get, Param, Query } from '@nestjs/common';
+import {
+  ORDER_STATUSES,
+  PAYMENT_STATUSES,
+  SHIPMENT_STATUSES,
+} from '@repo/shared';
+import { z } from 'zod';
+import { createZodDto } from '../../common/validation/zod-dto';
+import { AdminOnly } from '../auth/roles.decorator';
+import {
+  AdminOrdersService,
+  type AdminOrderDetail,
+  type AdminOrderSummary,
+  type AdminPage,
+} from './admin-orders.service';
 
 const listQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
@@ -17,17 +26,19 @@ const listQuerySchema = z.object({
 class AdminOrderListQueryDto extends createZodDto(listQuerySchema) {}
 
 @AdminOnly()
-@Controller("admin/orders")
+@Controller('admin/orders')
 export class AdminOrdersController {
   constructor(private readonly orders: AdminOrdersService) {}
 
   @Get()
-  list(@Query() query: AdminOrderListQueryDto): Promise<AdminPage<AdminOrderSummary>> {
+  list(
+    @Query() query: AdminOrderListQueryDto,
+  ): Promise<AdminPage<AdminOrderSummary>> {
     return this.orders.list(query);
   }
 
-  @Get(":id")
-  get(@Param("id") id: string): Promise<AdminOrderDetail> {
+  @Get(':id')
+  get(@Param('id') id: string): Promise<AdminOrderDetail> {
     return this.orders.get(id);
   }
 }

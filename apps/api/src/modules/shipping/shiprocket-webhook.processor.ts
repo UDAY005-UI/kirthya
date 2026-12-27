@@ -1,7 +1,10 @@
-import { Processor, WorkerHost } from "@nestjs/bullmq";
-import type { Job } from "bullmq";
-import { QUEUES } from "../../common/queue/queue.module";
-import { TrackingService, type ShiprocketWebhookPayload } from "./tracking.service";
+import { Processor, WorkerHost } from '@nestjs/bullmq';
+import type { Job } from 'bullmq';
+import { QUEUES } from '../../common/queue/queue.module';
+import {
+  TrackingService,
+  type ShiprocketWebhookPayload,
+} from './tracking.service';
 
 @Processor(QUEUES.SHIPROCKET_WEBHOOKS)
 export class ShiprocketWebhookProcessor extends WorkerHost {

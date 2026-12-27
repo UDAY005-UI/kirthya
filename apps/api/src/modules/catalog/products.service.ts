@@ -1,21 +1,28 @@
-import { Inject, Injectable } from "@nestjs/common";
-import { Prisma, PrismaClient } from "@repo/db";
-import { computeUnitPrice, type ProductInput } from "@repo/shared";
-import { ConflictError, DomainError, NotFoundError, ValidationError } from "../../common/errors/domain-errors";
-import { isUniqueViolation } from "../../common/prisma/prisma-errors";
-import { AuditService } from "../audit/audit.service";
-import type { AdminProductListQuery, ProductListQuery } from "./catalog.dto";
-import { CatalogCacheService } from "./catalog-cache.service";
-import { CategoriesService } from "./categories.service";
+import { Inject, Injectable } from '@nestjs/common';
+import { Prisma, PrismaClient } from '@repo/db';
+import { computeUnitPrice, type ProductInput } from '@repo/shared';
+import {
+  ConflictError,
+  DomainError,
+  NotFoundError,
+  ValidationError,
+} from '../../common/errors/domain-errors';
+import { isUniqueViolation } from '../../common/prisma/prisma-errors';
+import { AuditService } from '../audit/audit.service';
+import type { AdminProductListQuery, ProductListQuery } from './catalog.dto';
+import { CatalogCacheService } from './catalog-cache.service';
+import { CategoriesService } from './categories.service';
 
 export const productInclude = {
   category: { select: { id: true, name: true, slug: true, parentId: true } },
-  images: { orderBy: { sortOrder: "asc" } },
-  variants: { orderBy: { size: "asc" } },
+  images: { orderBy: { sortOrder: 'asc' } },
+  variants: { orderBy: { size: 'asc' } },
 } satisfies Prisma.ProductInclude;
 
-export type ProductRow = Prisma.ProductGetPayload<{ include: typeof productInclude }>;
-export type ProductStatusFilter = "active" | "inactive" | "archived" | "all";
+export type ProductRow = Prisma.ProductGetPayload<{
+  include: typeof productInclude;
+}>;
+export type ProductStatusFilter = 'active' | 'inactive' | 'archived' | 'all';
 
 export interface ProductVariantDto {
   id: string;
@@ -69,11 +76,16 @@ export function toProductDto(p: ProductRow, admin: boolean): ProductDto {
       ...(admin ? { sku: v.sku, stock: v.stock } : {}),
       inStock: v.stock > 0,
       priceDelta: v.priceDelta,
-      unitPrice: computeUnitPrice({ basePrice: p.basePrice, variantDelta: v.priceDelta }),
+      unitPrice: computeUnitPrice({
+        basePrice: p.basePrice,
+        variantDelta: v.priceDelta,
+      }),
       isActive: v.isActive,
     }));
 
-  const activePrices = variants.filter((v) => v.isActive).map((v) => v.unitPrice);
+  const activePrices = variants
+    .filter((v) => v.isActive)
+    .map((v) => v.unitPrice);
 
   return {
     id: p.id,
@@ -94,7 +106,11 @@ export function toProductDto(p: ProductRow, admin: boolean): ProductDto {
     heightCm: p.heightCm,
     hsnCode: p.hsnCode,
     sizeChart: p.sizeChart,
-    images: p.images.map((i) => ({ publicId: i.publicId, alt: i.alt, sortOrder: i.sortOrder })),
+    images: p.images.map((i) => ({
+      publicId: i.publicId,
+      alt: i.alt,
+      sortOrder: i.sortOrder,
+    })),
     variants,
     createdAt: p.createdAt.toISOString(),
   };
@@ -119,10 +135,13 @@ export function auditSnapshot(p: ProductRow): Record<string, unknown> {
   };
 }
 
-const ORDER_BY: Record<ProductListQuery["sort"], Prisma.ProductOrderByWithRelationInput[]> = {
-  newest: [{ createdAt: "desc" }, { id: "desc" }],
-  price_asc: [{ basePrice: "asc" }, { id: "asc" }],
-  price_desc: [{ basePrice: "desc" }, { id: "desc" }],
+const ORDER_BY: Record<
+  ProductListQuery['sort'],
+  Prisma.ProductOrderByWithRelationInput[]
+> = {
+  newest: [{ createdAt: 'desc' }, { id: 'desc' }],
+  price_asc: [{ basePrice: 'asc' }, { id: 'asc' }],
+  price_desc: [{ basePrice: 'desc' }, { id: 'desc' }],
 };
 
 export function buildProductWhere(
@@ -132,21 +151,29 @@ export function buildProductWhere(
 ): Prisma.ProductWhereInput {
   const and: Prisma.ProductWhereInput[] = [];
 
-  if (status === "active") and.push({ isActive: true, isArchived: false });
-  else if (status === "inactive") and.push({ isActive: false, isArchived: false });
-  else if (status === "archived") and.push({ isArchived: true });
+  if (status === 'active') and.push({ isActive: true, isArchived: false });
+  else if (status === 'inactive')
+    and.push({ isActive: false, isArchived: false });
+  else if (status === 'archived') and.push({ isArchived: true });
 
   if (categoryIds) and.push({ categoryId: { in: categoryIds } });
   if (q.q) {
     and.push({
-      OR: [{ name: { contains: q.q, mode: "insensitive" } }, { description: { contains: q.q, mode: "insensitive" } }],
+      OR: [
+        { name: { contains: q.q, mode: 'insensitive' } },
+        { description: { contains: q.q, mode: 'insensitive' } },
+      ],
     });
   }
   if (q.minPrice !== undefined || q.maxPrice !== undefined) {
     and.push({ basePrice: { gte: q.minPrice, lte: q.maxPrice } });
   }
-  if (q.size) and.push({ variants: { some: { size: q.size, isActive: true, stock: { gt: 0 } } } });
-  if (q.customizable !== undefined) and.push({ isCustomizable: q.customizable });
+  if (q.size)
+    and.push({
+      variants: { some: { size: q.size, isActive: true, stock: { gt: 0 } } },
+    });
+  if (q.customizable !== undefined)
+    and.push({ isCustomizable: q.customizable });
   if (q.fulfillment) and.push({ fulfillmentType: q.fulfillment });
 
   return and.length ? { AND: and } : {};
@@ -162,7 +189,7 @@ export class ProductsService {
   ) {}
 
   listPublic(query: ProductListQuery): Promise<Paginated<ProductDto>> {
-    return this.cache.list(query, () => this.queryList(query, "active", false));
+    return this.cache.list(query, () => this.queryList(query, 'active', false));
   }
 
   getPublicBySlug(slug: string): Promise<ProductDto> {
@@ -171,7 +198,7 @@ export class ProductsService {
         where: { slug, isActive: true, isArchived: false },
         include: productInclude,
       });
-      if (!row) throw new NotFoundError("Product", slug);
+      if (!row) throw new NotFoundError('Product', slug);
       return toProductDto(row, false);
     });
   }
@@ -181,8 +208,11 @@ export class ProductsService {
   }
 
   async adminGet(id: string): Promise<ProductDto> {
-    const row = await this.prisma.product.findUnique({ where: { id }, include: productInclude });
-    if (!row) throw new NotFoundError("Product", id);
+    const row = await this.prisma.product.findUnique({
+      where: { id },
+      include: productInclude,
+    });
+    if (!row) throw new NotFoundError('Product', id);
     return toProductDto(row, true);
   }
 
@@ -197,7 +227,12 @@ export class ProductsService {
           data: {
             ...scalars,
             variants: { create: variants },
-            images: { create: imagePublicIds.map((publicId, sortOrder) => ({ publicId, sortOrder })) },
+            images: {
+              create: imagePublicIds.map((publicId, sortOrder) => ({
+                publicId,
+                sortOrder,
+              })),
+            },
           },
           include: productInclude,
         });
@@ -205,8 +240,8 @@ export class ProductsService {
         await this.audit.record(
           {
             actorId,
-            action: "product.create",
-            entityType: "Product",
+            action: 'product.create',
+            entityType: 'Product',
             entityId: created.id,
             after: auditSnapshot(created),
           },
@@ -222,46 +257,72 @@ export class ProductsService {
     }
   }
 
-  async update(actorId: string, id: string, input: ProductInput): Promise<ProductDto> {
+  async update(
+    actorId: string,
+    id: string,
+    input: ProductInput,
+  ): Promise<ProductDto> {
     const { variants, imagePublicIds, ...scalars } = input;
 
     try {
       const row = await this.prisma.$transaction(async (tx) => {
-        const before = await tx.product.findUnique({ where: { id }, include: productInclude });
-        if (!before) throw new NotFoundError("Product", id);
+        const before = await tx.product.findUnique({
+          where: { id },
+          include: productInclude,
+        });
+        if (!before) throw new NotFoundError('Product', id);
         await this.assertCategory(tx, input.categoryId);
 
         await tx.product.update({
           where: { id },
-          data: { ...scalars, description: scalars.description ?? null, hsnCode: scalars.hsnCode ?? null },
+          data: {
+            ...scalars,
+            description: scalars.description ?? null,
+            hsnCode: scalars.hsnCode ?? null,
+          },
         });
 
         await tx.productVariant.updateMany({
-          where: { productId: id, size: { notIn: variants.map((v) => v.size) } },
+          where: {
+            productId: id,
+            size: { notIn: variants.map((v) => v.size) },
+          },
           data: { isActive: false },
         });
         for (const v of variants) {
           await tx.productVariant.upsert({
             where: { productId_size: { productId: id, size: v.size } },
             create: { productId: id, ...v },
-            update: { sku: v.sku, stock: v.stock, priceDelta: v.priceDelta, isActive: v.isActive },
+            update: {
+              sku: v.sku,
+              stock: v.stock,
+              priceDelta: v.priceDelta,
+              isActive: v.isActive,
+            },
           });
         }
 
         await tx.productImage.deleteMany({ where: { productId: id } });
         if (imagePublicIds.length) {
           await tx.productImage.createMany({
-            data: imagePublicIds.map((publicId, sortOrder) => ({ productId: id, publicId, sortOrder })),
+            data: imagePublicIds.map((publicId, sortOrder) => ({
+              productId: id,
+              publicId,
+              sortOrder,
+            })),
           });
         }
 
-        const after = await tx.product.findUniqueOrThrow({ where: { id }, include: productInclude });
+        const after = await tx.product.findUniqueOrThrow({
+          where: { id },
+          include: productInclude,
+        });
 
         await this.audit.record(
           {
             actorId,
-            action: "product.update",
-            entityType: "Product",
+            action: 'product.update',
+            entityType: 'Product',
             entityId: id,
             before: auditSnapshot(before),
             after: auditSnapshot(after),
@@ -280,8 +341,11 @@ export class ProductsService {
 
   async archive(actorId: string, id: string): Promise<ProductDto> {
     const row = await this.prisma.$transaction(async (tx) => {
-      const before = await tx.product.findUnique({ where: { id }, include: productInclude });
-      if (!before) throw new NotFoundError("Product", id);
+      const before = await tx.product.findUnique({
+        where: { id },
+        include: productInclude,
+      });
+      if (!before) throw new NotFoundError('Product', id);
 
       const after = await tx.product.update({
         where: { id },
@@ -292,8 +356,8 @@ export class ProductsService {
       await this.audit.record(
         {
           actorId,
-          action: "product.archive",
-          entityType: "Product",
+          action: 'product.archive',
+          entityType: 'Product',
           entityId: id,
           before: auditSnapshot(before),
           after: auditSnapshot(after),
@@ -315,7 +379,14 @@ export class ProductsService {
     let categoryIds: string[] | undefined;
     if (q.category) {
       const ids = await this.categories.findIdsForSlug(q.category);
-      if (!ids) return { items: [], total: 0, page: q.page, limit: q.limit, totalPages: 0 };
+      if (!ids)
+        return {
+          items: [],
+          total: 0,
+          page: q.page,
+          limit: q.limit,
+          totalPages: 0,
+        };
       categoryIds = ids;
     }
 
@@ -340,14 +411,21 @@ export class ProductsService {
     };
   }
 
-  private async assertCategory(db: Pick<PrismaClient, "category">, id: string): Promise<void> {
-    const found = await db.category.findUnique({ where: { id }, select: { id: true } });
-    if (!found) throw new ValidationError("Category does not exist");
+  private async assertCategory(
+    db: Pick<PrismaClient, 'category'>,
+    id: string,
+  ): Promise<void> {
+    const found = await db.category.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+    if (!found) throw new ValidationError('Category does not exist');
   }
 
   private rethrow(err: unknown): never {
     if (err instanceof DomainError) throw err;
-    if (isUniqueViolation(err)) throw new ConflictError("Slug or SKU already exists");
+    if (isUniqueViolation(err))
+      throw new ConflictError('Slug or SKU already exists');
     throw err;
   }
 }

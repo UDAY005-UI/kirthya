@@ -1,8 +1,8 @@
-import { Global, Module } from "@nestjs/common";
-import { UsersModule } from "../../modules/users/users.module";
-import { FeatureFlagGuard } from "./feature-flag.guard";
-import { FlagsController } from "./flags.controller";
-import { FlagsService } from "./flags.service";
+import { Global, Module } from '@nestjs/common';
+import { UsersModule } from '../../modules/users/users.module';
+import { FeatureFlagGuard } from './feature-flag.guard';
+import { FlagsController } from './flags.controller';
+import { FlagsService } from './flags.service';
 
 @Global()
 @Module({

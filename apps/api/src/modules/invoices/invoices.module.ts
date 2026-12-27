@@ -1,7 +1,7 @@
-import { Module } from "@nestjs/common";
-import { UsersModule } from "../users/users.module";
-import { InvoicesController } from "./invoices.controller";
-import { InvoicesService } from "./invoices.service";
+import { Module } from '@nestjs/common';
+import { UsersModule } from '../users/users.module';
+import { InvoicesController } from './invoices.controller';
+import { InvoicesService } from './invoices.service';
 
 @Module({
   imports: [UsersModule],

@@ -1,13 +1,13 @@
-import { Inject, Injectable } from "@nestjs/common";
-import { PrismaClient } from "@repo/db";
-import { AppConfigService } from "../../common/config/config.module";
-import type { AddressSnapshot } from "../addresses/addresses.service";
-import type { NotificationJob, NotificationKind } from "./notifier.interface";
+import { Inject, Injectable } from '@nestjs/common';
+import { PrismaClient } from '@repo/db';
+import { AppConfigService } from '../../common/config/config.module';
+import type { AddressSnapshot } from '../addresses/addresses.service';
+import type { NotificationJob, NotificationKind } from './notifier.interface';
 import {
   renderOrderConfirmed,
   renderRefundProcessed,
   type RenderedEmail,
-} from "./templates/templates";
+} from './templates/templates';
 
 export interface ComposedEmail extends RenderedEmail {
   template: NotificationKind;
@@ -24,21 +24,24 @@ export class NotificationComposer {
 
   compose(job: NotificationJob): Promise<ComposedEmail | null> {
     switch (job.kind) {
-      case "order_confirmed":
+      case 'order_confirmed':
         return this.orderConfirmed(job.orderId);
-      case "refund_processed":
+      case 'refund_processed':
         return this.refundProcessed(job.refundId);
     }
   }
 
   private get site() {
-    return { storeName: this.config.get("STORE_NAME"), siteUrl: this.config.get("SITE_URL") };
+    return {
+      storeName: this.config.get('STORE_NAME'),
+      siteUrl: this.config.get('SITE_URL'),
+    };
   }
 
   private async orderConfirmed(orderId: string): Promise<ComposedEmail | null> {
     const order = await this.prisma.order.findUnique({
       where: { id: orderId },
-      include: { user: true, items: { orderBy: { createdAt: "asc" } } },
+      include: { user: true, items: { orderBy: { createdAt: 'asc' } } },
     });
     if (!order || !order.paidAt) return null;
 
@@ -47,25 +50,37 @@ export class NotificationComposer {
       ...this.site,
       orderNumber: order.orderNumber,
       orderUrl: `${this.site.siteUrl}/orders/${order.id}`,
-      items: order.items.map((i) => ({ name: i.productName, size: i.size, qty: i.qty, lineTotal: i.lineTotal })),
+      items: order.items.map((i) => ({
+        name: i.productName,
+        size: i.size,
+        qty: i.qty,
+        lineTotal: i.lineTotal,
+      })),
       subtotal: order.subtotal,
       shippingFee: order.shippingFee,
       discount: order.discount,
       total: order.total,
-      shipTo: [a.receiverName, a.house, a.city, a.pincode].filter(Boolean).join(", "),
-      hasMadeToOrder: order.items.some((i) => i.fulfillmentType === "MADE_TO_ORDER"),
+      shipTo: [a.receiverName, a.house, a.city, a.pincode]
+        .filter(Boolean)
+        .join(', '),
+      hasMadeToOrder: order.items.some(
+        (i) => i.fulfillmentType === 'MADE_TO_ORDER',
+      ),
     });
-    return { template: "order_confirmed", userId: order.userId, recipient: order.user.email, ...mail };
+    return {
+      template: 'order_confirmed',
+      userId: order.userId,
+      recipient: order.user.email,
+      ...mail,
+    };
   }
-
-
 
   private async refundProcessed(id: string): Promise<ComposedEmail | null> {
     const refund = await this.prisma.refund.findUnique({
       where: { id },
       include: { payment: { include: { order: { include: { user: true } } } } },
     });
-    if (!refund || refund.status !== "PROCESSED") return null;
+    if (!refund || refund.status !== 'PROCESSED') return null;
 
     const { order } = refund.payment;
     const mail = renderRefundProcessed({
@@ -74,6 +89,11 @@ export class NotificationComposer {
       amount: refund.amount,
       orderUrl: `${this.site.siteUrl}/orders/${order.id}`,
     });
-    return { template: "refund_processed", userId: order.userId, recipient: order.user.email, ...mail };
+    return {
+      template: 'refund_processed',
+      userId: order.userId,
+      recipient: order.user.email,
+      ...mail,
+    };
   }
 }

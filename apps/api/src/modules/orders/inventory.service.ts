@@ -1,7 +1,7 @@
-import { Injectable, Logger } from "@nestjs/common";
-import type { PrismaClient } from "@repo/db";
-import { OutOfStockError } from "../../common/errors/domain-errors";
-import { RedisService } from "../../common/redis/redis.service";
+import { Injectable, Logger } from '@nestjs/common';
+import type { PrismaClient } from '@repo/db';
+import { OutOfStockError } from '../../common/errors/domain-errors';
+import { RedisService } from '../../common/redis/redis.service';
 
 export interface StockLine {
   variantId: string;
@@ -54,7 +54,11 @@ export class InventoryService {
 
   constructor(private readonly redis: RedisService) {}
 
-  async reserve(orderId: string, lines: ReservationLine[], ttlSeconds: number): Promise<void> {
+  async reserve(
+    orderId: string,
+    lines: ReservationLine[],
+    ttlSeconds: number,
+  ): Promise<void> {
     const merged = mergeLines(lines);
     if (merged.length === 0) return;
 
@@ -66,16 +70,27 @@ export class InventoryService {
 
     let result: [number, number];
     try {
-      result = (await this.redis.client.eval(RESERVE_SCRIPT, keys.length, ...keys, ...args)) as [number, number];
+      result = (await this.redis.client.eval(
+        RESERVE_SCRIPT,
+        keys.length,
+        ...keys,
+        ...args,
+      )) as [number, number];
     } catch (err) {
-      this.logger.warn(`Stock reservation skipped, Redis unavailable: ${(err as Error).message}`);
+      this.logger.warn(
+        `Stock reservation skipped, Redis unavailable: ${(err as Error).message}`,
+      );
       return;
     }
 
     const [failedIndex, available] = result;
     if (failedIndex > 0) {
       const line = merged[failedIndex - 1];
-      throw new OutOfStockError(line.variantId, line.qty, Math.max(0, available));
+      throw new OutOfStockError(
+        line.variantId,
+        line.qty,
+        Math.max(0, available),
+      );
     }
   }
 
@@ -84,14 +99,20 @@ export class InventoryService {
     if (merged.length === 0) return;
     try {
       const pipeline = this.redis.client.pipeline();
-      for (const l of merged) pipeline.zrem(this.key(l.variantId), `${orderId}:${l.qty}`);
+      for (const l of merged)
+        pipeline.zrem(this.key(l.variantId), `${orderId}:${l.qty}`);
       await pipeline.exec();
     } catch (err) {
-      this.logger.warn(`Stock release failed for order ${orderId}: ${(err as Error).message}`);
+      this.logger.warn(
+        `Stock release failed for order ${orderId}: ${(err as Error).message}`,
+      );
     }
   }
 
-  async decrementStock(db: Pick<PrismaClient, "productVariant">, lines: StockLine[]): Promise<void> {
+  async decrementStock(
+    db: Pick<PrismaClient, 'productVariant'>,
+    lines: StockLine[],
+  ): Promise<void> {
     const merged = mergeLines(lines);
     if (merged.length === 0) return;
 
@@ -106,10 +127,15 @@ export class InventoryService {
       const productId = productOf.get(line.variantId);
       if (!productId) throw new OutOfStockError(line.variantId, line.qty, 0);
       const entry = wanted.get(productId);
-      wanted.set(productId, { qty: (entry?.qty ?? 0) + line.qty, variantId: entry?.variantId ?? line.variantId });
+      wanted.set(productId, {
+        qty: (entry?.qty ?? 0) + line.qty,
+        variantId: entry?.variantId ?? line.variantId,
+      });
     }
 
-    for (const [productId, { qty, variantId }] of [...wanted.entries()].sort(([a], [b]) => a.localeCompare(b))) {
+    for (const [productId, { qty, variantId }] of [...wanted.entries()].sort(
+      ([a], [b]) => a.localeCompare(b),
+    )) {
       const sizes = await db.productVariant.count({ where: { productId } });
       const result = await db.productVariant.updateMany({
         where: { productId, stock: { gte: qty } },
@@ -117,13 +143,16 @@ export class InventoryService {
       });
 
       if (result.count !== sizes) {
-        const lowest = await db.productVariant.aggregate({ where: { productId }, _min: { stock: true } });
+        const lowest = await db.productVariant.aggregate({
+          where: { productId },
+          _min: { stock: true },
+        });
         throw new OutOfStockError(variantId, qty, lowest._min.stock ?? 0);
       }
     }
   }
 
   private key(variantId: string): string {
-    return this.redis.key("inv", "res", variantId);
+    return this.redis.key('inv', 'res', variantId);
   }
 }

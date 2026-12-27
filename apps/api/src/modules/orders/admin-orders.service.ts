@@ -1,7 +1,7 @@
-import { Inject, Injectable } from "@nestjs/common";
-import { Prisma, PrismaClient } from "@repo/db";
-import type { OrderStatus, PaymentStatus, ShipmentStatus } from "@repo/shared";
-import { NotFoundError } from "../../common/errors/domain-errors";
+import { Inject, Injectable } from '@nestjs/common';
+import { Prisma, PrismaClient } from '@repo/db';
+import type { OrderStatus, PaymentStatus, ShipmentStatus } from '@repo/shared';
+import { NotFoundError } from '../../common/errors/domain-errors';
 
 export interface AdminOrderListQuery {
   page: number;
@@ -34,7 +34,12 @@ export interface AdminOrderDetail {
   discount: number;
   total: number;
   addressSnapshot: Record<string, unknown>;
-  customer: { id: string; email: string; name: string | null; phone: string | null };
+  customer: {
+    id: string;
+    email: string;
+    name: string | null;
+    phone: string | null;
+  };
   items: {
     id: string;
     productName: string;
@@ -43,7 +48,7 @@ export interface AdminOrderDetail {
     qty: number;
     unitPrice: number;
     lineTotal: number;
-    fulfillmentType: "READY_STOCK" | "MADE_TO_ORDER";
+    fulfillmentType: 'READY_STOCK' | 'MADE_TO_ORDER';
   }[];
   payments: {
     id: string;
@@ -56,7 +61,13 @@ export interface AdminOrderDetail {
     errorReason: string | null;
     capturedAt: string | null;
     createdAt: string;
-    refunds: { id: string; amount: number; status: "PENDING" | "PROCESSED" | "FAILED"; reason: string | null; createdAt: string }[];
+    refunds: {
+      id: string;
+      amount: number;
+      status: 'PENDING' | 'PROCESSED' | 'FAILED';
+      reason: string | null;
+      createdAt: string;
+    }[];
   }[];
   shipments: {
     id: string;
@@ -69,7 +80,12 @@ export interface AdminOrderDetail {
     lastError: string | null;
     bookedAtCourier: boolean;
     createdAt: string;
-    events: { status: ShipmentStatus; rawStatus: string; location: string | null; occurredAt: string }[];
+    events: {
+      status: ShipmentStatus;
+      rawStatus: string;
+      location: string | null;
+      occurredAt: string;
+    }[];
   }[];
 }
 
@@ -83,9 +99,15 @@ export interface AdminPage<T> {
 
 const detailInclude = {
   user: true,
-  items: { orderBy: { createdAt: "asc" } },
-  payments: { orderBy: { createdAt: "asc" }, include: { refunds: { orderBy: { createdAt: "asc" } } } },
-  shipments: { orderBy: { createdAt: "asc" }, include: { events: { orderBy: { occurredAt: "desc" } } } },
+  items: { orderBy: { createdAt: 'asc' } },
+  payments: {
+    orderBy: { createdAt: 'asc' },
+    include: { refunds: { orderBy: { createdAt: 'asc' } } },
+  },
+  shipments: {
+    orderBy: { createdAt: 'asc' },
+    include: { events: { orderBy: { occurredAt: 'desc' } } },
+  },
 } satisfies Prisma.OrderInclude;
 
 const iso = (d: Date | null): string | null => d?.toISOString() ?? null;
@@ -94,16 +116,22 @@ const iso = (d: Date | null): string | null => d?.toISOString() ?? null;
 export class AdminOrdersService {
   constructor(@Inject(PrismaClient) private readonly prisma: PrismaClient) {}
 
-  async list(query: AdminOrderListQuery): Promise<AdminPage<AdminOrderSummary>> {
+  async list(
+    query: AdminOrderListQuery,
+  ): Promise<AdminPage<AdminOrderSummary>> {
     const and: Prisma.OrderWhereInput[] = [];
     if (query.status) and.push({ status: query.status });
-    if (query.payment) and.push({ payments: { some: { status: query.payment } } });
-    if (query.shipment) and.push({ shipments: { some: { status: query.shipment, isReturn: false } } });
+    if (query.payment)
+      and.push({ payments: { some: { status: query.payment } } });
+    if (query.shipment)
+      and.push({
+        shipments: { some: { status: query.shipment, isReturn: false } },
+      });
     if (query.q) {
       and.push({
         OR: [
-          { orderNumber: { contains: query.q, mode: "insensitive" } },
-          { user: { email: { contains: query.q, mode: "insensitive" } } },
+          { orderNumber: { contains: query.q, mode: 'insensitive' } },
+          { user: { email: { contains: query.q, mode: 'insensitive' } } },
         ],
       });
     }
@@ -113,7 +141,7 @@ export class AdminOrdersService {
       this.prisma.order.count({ where }),
       this.prisma.order.findMany({
         where,
-        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         skip: (query.page - 1) * query.limit,
         take: query.limit,
         select: {
@@ -123,8 +151,17 @@ export class AdminOrdersService {
           status: true,
           total: true,
           user: { select: { email: true, name: true } },
-          payments: { select: { status: true }, orderBy: { createdAt: "desc" }, take: 1 },
-          shipments: { where: { isReturn: false }, select: { status: true }, orderBy: { createdAt: "desc" }, take: 1 },
+          payments: {
+            select: { status: true },
+            orderBy: { createdAt: 'desc' },
+            take: 1,
+          },
+          shipments: {
+            where: { isReturn: false },
+            select: { status: true },
+            orderBy: { createdAt: 'desc' },
+            take: 1,
+          },
         },
       }),
     ]);
@@ -148,8 +185,11 @@ export class AdminOrdersService {
   }
 
   async get(id: string): Promise<AdminOrderDetail> {
-    const o = await this.prisma.order.findUnique({ where: { id }, include: detailInclude });
-    if (!o) throw new NotFoundError("Order", id);
+    const o = await this.prisma.order.findUnique({
+      where: { id },
+      include: detailInclude,
+    });
+    if (!o) throw new NotFoundError('Order', id);
 
     return {
       id: o.id,
@@ -162,7 +202,12 @@ export class AdminOrdersService {
       discount: o.discount,
       total: o.total,
       addressSnapshot: (o.addressSnapshot ?? {}) as Record<string, unknown>,
-      customer: { id: o.user.id, email: o.user.email, name: o.user.name, phone: o.user.phone },
+      customer: {
+        id: o.user.id,
+        email: o.user.email,
+        name: o.user.name,
+        phone: o.user.phone,
+      },
       items: o.items.map((i) => ({
         id: i.id,
         productName: i.productName,

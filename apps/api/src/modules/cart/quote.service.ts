@@ -1,5 +1,5 @@
-import { Inject, Injectable } from "@nestjs/common";
-import { PrismaClient } from "@repo/db";
+import { Inject, Injectable } from '@nestjs/common';
+import { PrismaClient } from '@repo/db';
 import {
   computeLineTotal,
   computeSubtotal,
@@ -9,9 +9,9 @@ import {
   type CartQuoteResponse,
   type QuoteIssue,
   type QuoteLine,
-} from "@repo/shared";
+} from '@repo/shared';
 
-type IssueCode = QuoteIssue["code"];
+type IssueCode = QuoteIssue['code'];
 
 export function normalizeLines(items: CartLineInput[]): CartLineInput[] {
   const merged = new Map<string, CartLineInput>();
@@ -20,7 +20,10 @@ export function normalizeLines(items: CartLineInput[]): CartLineInput[] {
     if (existing) {
       existing.qty = Math.min(existing.qty + item.qty, MAX_QTY_PER_LINE);
     } else {
-      merged.set(item.variantId, { variantId: item.variantId, qty: Math.min(item.qty, MAX_QTY_PER_LINE) });
+      merged.set(item.variantId, {
+        variantId: item.variantId,
+        qty: Math.min(item.qty, MAX_QTY_PER_LINE),
+      });
     }
   }
   return [...merged.values()];
@@ -33,7 +36,7 @@ const emptyQuote = (): CartQuoteResponse => ({
   shippingFee: 0,
   discount: 0,
   total: 0,
-  currency: "INR",
+  currency: 'INR',
 });
 
 @Injectable()
@@ -47,7 +50,16 @@ export class QuoteService {
     const variants = await this.prisma.productVariant.findMany({
       where: { id: { in: lines.map((l) => l.variantId) } },
       include: {
-        product: { select: { id: true, name: true, slug: true, basePrice: true, isActive: true, isArchived: true } },
+        product: {
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+            basePrice: true,
+            isActive: true,
+            isArchived: true,
+          },
+        },
       },
     });
     const variantById = new Map(variants.map((v) => [v.id, v]));
@@ -63,31 +75,41 @@ export class QuoteService {
       };
 
       if (!variant) {
-        issue("NOT_FOUND", "This item is no longer available");
+        issue('NOT_FOUND', 'This item is no longer available');
         continue;
       }
       const { product } = variant;
       if (!variant.isActive || !product.isActive || product.isArchived) {
-        issue("INACTIVE", `${product.name} is no longer available`);
+        issue('INACTIVE', `${product.name} is no longer available`);
         continue;
       }
       if (variant.stock <= 0) {
-        issue("OUT_OF_STOCK", `${product.name} (${variant.size}) is out of stock`);
+        issue(
+          'OUT_OF_STOCK',
+          `${product.name} (${variant.size}) is out of stock`,
+        );
         continue;
       }
 
       const taken = claimed.get(product.id) ?? 0;
       const remaining = variant.stock - taken;
       if (remaining <= 0) {
-        issue("OUT_OF_STOCK", `${product.name}: the other sizes in your cart already use every piece we have`);
+        issue(
+          'OUT_OF_STOCK',
+          `${product.name}: the other sizes in your cart already use every piece we have`,
+        );
         continue;
       }
 
       const qty = Math.min(line.qty, remaining);
       claimed.set(product.id, taken + qty);
-      if (qty < line.qty) issue("QTY_REDUCED", `Only ${variant.stock} of ${product.name} left`);
+      if (qty < line.qty)
+        issue('QTY_REDUCED', `Only ${variant.stock} of ${product.name} left`);
 
-      const unitPrice = computeUnitPrice({ basePrice: product.basePrice, variantDelta: variant.priceDelta });
+      const unitPrice = computeUnitPrice({
+        basePrice: product.basePrice,
+        variantDelta: variant.priceDelta,
+      });
 
       quoted.push({
         variantId: variant.id,
@@ -113,7 +135,7 @@ export class QuoteService {
       shippingFee,
       discount,
       total: subtotal + shippingFee - discount,
-      currency: "INR",
+      currency: 'INR',
     };
   }
 }

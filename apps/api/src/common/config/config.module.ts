@@ -1,7 +1,7 @@
-import { Global, Inject, Injectable, Module } from "@nestjs/common";
-import { loadEnvFiles, validateEnv, type Env } from "./env.schema";
+import { Global, Inject, Injectable, Module } from '@nestjs/common';
+import { loadEnvFiles, validateEnv, type Env } from './env.schema';
 
-export const ENV = Symbol("ENV");
+export const ENV = Symbol('ENV');
 
 @Injectable()
 export class AppConfigService {
@@ -13,16 +13,17 @@ export class AppConfigService {
 
   getOrThrow<K extends keyof Env>(key: K): NonNullable<Env[K]> {
     const value = this.env[key];
-    if (value === undefined || value === null) throw new Error(`Missing config: ${String(key)}`);
-    return value as NonNullable<Env[K]>;
+    if (value === undefined || value === null)
+      throw new Error(`Missing config: ${String(key)}`);
+    return value;
   }
 
   get isProduction(): boolean {
-    return this.env.NODE_ENV === "production";
+    return this.env.NODE_ENV === 'production';
   }
 
   get isDevelopment(): boolean {
-    return this.env.NODE_ENV === "development";
+    return this.env.NODE_ENV === 'development';
   }
 }
 

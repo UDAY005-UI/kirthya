@@ -1,7 +1,7 @@
-import { Global, Module } from "@nestjs/common";
-import { ClerkAuthGuard } from "./clerk-auth.guard";
-import { ClerkTokenVerifier } from "./clerk-token.verifier";
-import { RolesGuard } from "./roles.guard";
+import { Global, Module } from '@nestjs/common';
+import { ClerkAuthGuard } from './clerk-auth.guard';
+import { ClerkTokenVerifier } from './clerk-token.verifier';
+import { RolesGuard } from './roles.guard';
 
 @Global()
 @Module({

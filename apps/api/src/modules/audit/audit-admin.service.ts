@@ -1,5 +1,5 @@
-import { Inject, Injectable } from "@nestjs/common";
-import { Prisma, PrismaClient } from "@repo/db";
+import { Inject, Injectable } from '@nestjs/common';
+import { Prisma, PrismaClient } from '@repo/db';
 
 export interface AuditEntryDto {
   id: string;
@@ -24,18 +24,26 @@ export interface AuditQuery {
 export class AuditAdminService {
   constructor(@Inject(PrismaClient) private readonly prisma: PrismaClient) {}
 
-  async list(q: AuditQuery): Promise<{ items: AuditEntryDto[]; total: number; page: number; limit: number; totalPages: number }> {
+  async list(q: AuditQuery): Promise<{
+    items: AuditEntryDto[];
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  }> {
     const where: Prisma.AuditLogWhereInput = {
       ...(q.entityType ? { entityType: q.entityType } : {}),
       ...(q.entityId ? { entityId: q.entityId } : {}),
-      ...(q.action ? { action: { startsWith: q.action, mode: "insensitive" } } : {}),
+      ...(q.action
+        ? { action: { startsWith: q.action, mode: 'insensitive' } }
+        : {}),
     };
 
     const [total, rows] = await Promise.all([
       this.prisma.auditLog.count({ where }),
       this.prisma.auditLog.findMany({
         where,
-        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         skip: (q.page - 1) * q.limit,
         take: q.limit,
         include: { actor: { select: { id: true, email: true, name: true } } },

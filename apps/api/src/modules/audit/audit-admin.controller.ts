@@ -1,8 +1,8 @@
-import { Controller, Get, Query } from "@nestjs/common";
-import { z } from "zod";
-import { createZodDto } from "../../common/validation/zod-dto";
-import { AdminOnly } from "../auth/roles.decorator";
-import { AuditAdminService } from "./audit-admin.service";
+import { Controller, Get, Query } from '@nestjs/common';
+import { z } from 'zod';
+import { createZodDto } from '../../common/validation/zod-dto';
+import { AdminOnly } from '../auth/roles.decorator';
+import { AuditAdminService } from './audit-admin.service';
 
 const text = (max: number) => z.string().trim().min(1).max(max).optional();
 
@@ -17,7 +17,7 @@ const auditQuerySchema = z.object({
 class AuditQueryDto extends createZodDto(auditQuerySchema) {}
 
 @AdminOnly()
-@Controller("admin/audit")
+@Controller('admin/audit')
 export class AuditAdminController {
   constructor(private readonly audit: AuditAdminService) {}
 

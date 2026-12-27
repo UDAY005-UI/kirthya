@@ -1,5 +1,5 @@
-import { Inject, Injectable } from "@nestjs/common";
-import { Prisma, PrismaClient } from "@repo/db";
+import { Inject, Injectable } from '@nestjs/common';
+import { Prisma, PrismaClient } from '@repo/db';
 
 export interface AuditEntry {
   actorId: string | null;
@@ -19,7 +19,10 @@ function toJson(value: unknown): Prisma.InputJsonValue | undefined {
 export class AuditService {
   constructor(@Inject(PrismaClient) private readonly prisma: PrismaClient) {}
 
-  async record(entry: AuditEntry, db: Pick<PrismaClient, "auditLog"> = this.prisma): Promise<void> {
+  async record(
+    entry: AuditEntry,
+    db: Pick<PrismaClient, 'auditLog'> = this.prisma,
+  ): Promise<void> {
     await db.auditLog.create({
       data: {
         actorId: entry.actorId,

@@ -1,12 +1,16 @@
-import { Inject, Injectable, Logger } from "@nestjs/common";
-import { PrismaClient, type Address } from "@repo/db";
-import type { AddressInput, AddressUpdateInput } from "@repo/shared";
-import { NotFoundError, NotServiceableError, ValidationError } from "../../common/errors/domain-errors";
-import { ServiceabilityService } from "../shipping/serviceability.service";
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { PrismaClient, type Address } from '@repo/db';
+import type { AddressInput, AddressUpdateInput } from '@repo/shared';
+import {
+  NotFoundError,
+  NotServiceableError,
+  ValidationError,
+} from '../../common/errors/domain-errors';
+import { ServiceabilityService } from '../shipping/serviceability.service';
 
 export const MAX_ADDRESSES_PER_USER = 10;
 
-type Db = Pick<PrismaClient, "address">;
+type Db = Pick<PrismaClient, 'address'>;
 
 export interface AddressSnapshot {
   addressId: string;
@@ -54,7 +58,7 @@ export class AddressesService {
   list(userId: string): Promise<Address[]> {
     return this.prisma.address.findMany({
       where: { userId },
-      orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }],
+      orderBy: [{ isDefault: 'desc' }, { createdAt: 'desc' }],
     });
   }
 
@@ -63,7 +67,9 @@ export class AddressesService {
   }
 
   async getDefault(userId: string): Promise<Address | null> {
-    return this.prisma.address.findFirst({ where: { userId, isDefault: true } });
+    return this.prisma.address.findFirst({
+      where: { userId, isDefault: true },
+    });
   }
 
   async create(userId: string, input: AddressInput): Promise<Address> {
@@ -72,17 +78,25 @@ export class AddressesService {
     return this.prisma.$transaction(async (tx) => {
       const count = await tx.address.count({ where: { userId } });
       if (count >= MAX_ADDRESSES_PER_USER) {
-        throw new ValidationError(`You can save at most ${MAX_ADDRESSES_PER_USER} addresses`);
+        throw new ValidationError(
+          `You can save at most ${MAX_ADDRESSES_PER_USER} addresses`,
+        );
       }
 
       const makeDefault = input.isDefault || count === 0;
       if (makeDefault) await this.clearDefault(tx, userId);
 
-      return tx.address.create({ data: { ...input, userId, isDefault: makeDefault } });
+      return tx.address.create({
+        data: { ...input, userId, isDefault: makeDefault },
+      });
     });
   }
 
-  async update(userId: string, id: string, input: AddressUpdateInput): Promise<Address> {
+  async update(
+    userId: string,
+    id: string,
+    input: AddressUpdateInput,
+  ): Promise<Address> {
     return this.prisma.$transaction(async (tx) => {
       const existing = await this.getOwned(tx, userId, id);
 
@@ -94,7 +108,10 @@ export class AddressesService {
       const promote = isDefault === true && !existing.isDefault;
       if (promote) await this.clearDefault(tx, userId);
 
-      return tx.address.update({ where: { id }, data: { ...rest, ...(promote ? { isDefault: true } : {}) } });
+      return tx.address.update({
+        where: { id },
+        data: { ...rest, ...(promote ? { isDefault: true } : {}) },
+      });
     });
   }
 
@@ -114,13 +131,23 @@ export class AddressesService {
       await tx.address.delete({ where: { id } });
 
       if (existing.isDefault) {
-        const next = await tx.address.findFirst({ where: { userId }, orderBy: { updatedAt: "desc" } });
-        if (next) await tx.address.update({ where: { id: next.id }, data: { isDefault: true } });
+        const next = await tx.address.findFirst({
+          where: { userId },
+          orderBy: { updatedAt: 'desc' },
+        });
+        if (next)
+          await tx.address.update({
+            where: { id: next.id },
+            data: { isDefault: true },
+          });
       }
     });
   }
 
-  async getSnapshotForCheckout(userId: string, addressId: string): Promise<AddressSnapshot> {
+  async getSnapshotForCheckout(
+    userId: string,
+    addressId: string,
+  ): Promise<AddressSnapshot> {
     const address = await this.getOwned(this.prisma, userId, addressId);
     await this.serviceability.assertServiceable(address.pincode);
     return toAddressSnapshot(address);
@@ -128,12 +155,15 @@ export class AddressesService {
 
   private async getOwned(db: Db, userId: string, id: string): Promise<Address> {
     const address = await db.address.findFirst({ where: { id, userId } });
-    if (!address) throw new NotFoundError("Address", id);
+    if (!address) throw new NotFoundError('Address', id);
     return address;
   }
 
   private async clearDefault(db: Db, userId: string): Promise<void> {
-    await db.address.updateMany({ where: { userId, isDefault: true }, data: { isDefault: false } });
+    await db.address.updateMany({
+      where: { userId, isDefault: true },
+      data: { isDefault: false },
+    });
   }
 
   private async checkPincode(pincode: string): Promise<void> {
@@ -142,7 +172,9 @@ export class AddressesService {
       serviceable = (await this.serviceability.check(pincode)).serviceable;
     } catch (err) {
       if (err instanceof ValidationError) throw err;
-      this.logger.warn(`Serviceability check unavailable for ${pincode}; saving anyway`);
+      this.logger.warn(
+        `Serviceability check unavailable for ${pincode}; saving anyway`,
+      );
       return;
     }
     if (!serviceable) throw new NotServiceableError(pincode);

@@ -1,17 +1,31 @@
-import { createHash } from "node:crypto";
-import { CallHandler, ExecutionContext, Injectable, Logger, NestInterceptor } from "@nestjs/common";
-import type { Request, Response } from "express";
-import { catchError, from, map, mergeMap, Observable, of, throwError } from "rxjs";
-import { ConflictError, ValidationError } from "../errors/domain-errors";
-import { RedisService } from "../redis/redis.service";
+import { createHash } from 'node:crypto';
+import {
+  CallHandler,
+  ExecutionContext,
+  Injectable,
+  Logger,
+  NestInterceptor,
+} from '@nestjs/common';
+import type { Request, Response } from 'express';
+import {
+  catchError,
+  from,
+  map,
+  mergeMap,
+  Observable,
+  of,
+  throwError,
+} from 'rxjs';
+import { ConflictError, ValidationError } from '../errors/domain-errors';
+import { RedisService } from '../redis/redis.service';
 
 const KEY_PATTERN = /^[A-Za-z0-9._:-]{8,128}$/;
 const IN_PROGRESS_TTL_SECONDS = 120;
 const COMPLETED_TTL_SECONDS = 24 * 3600;
 
 type Stored =
-  | { state: "processing"; fingerprint: string }
-  | { state: "completed"; fingerprint: string; body: unknown };
+  | { state: 'processing'; fingerprint: string }
+  | { state: 'completed'; fingerprint: string; body: unknown };
 
 @Injectable()
 export class IdempotencyInterceptor implements NestInterceptor {
@@ -19,30 +33,49 @@ export class IdempotencyInterceptor implements NestInterceptor {
 
   constructor(private readonly redis: RedisService) {}
 
-  async intercept(ctx: ExecutionContext, next: CallHandler): Promise<Observable<unknown>> {
-    if (ctx.getType() !== "http") return next.handle();
+  async intercept(
+    ctx: ExecutionContext,
+    next: CallHandler,
+  ): Promise<Observable<unknown>> {
+    if (ctx.getType() !== 'http') return next.handle();
 
     const http = ctx.switchToHttp();
     const req = http.getRequest<Request & { user?: { clerkId: string } }>();
     const res = http.getResponse<Response>();
 
-    const header = req.header("idempotency-key");
+    const header = req.header('idempotency-key');
     if (!header || !KEY_PATTERN.test(header)) {
-      throw new ValidationError("A valid Idempotency-Key header is required (8 to 128 characters)");
+      throw new ValidationError(
+        'A valid Idempotency-Key header is required (8 to 128 characters)',
+      );
     }
 
-    const fingerprint = createHash("sha256")
+    const fingerprint = createHash('sha256')
       .update(JSON.stringify(req.body ?? {}))
-      .digest("hex");
-    const redisKey = this.redis.key("idem", req.user?.clerkId ?? req.ip ?? "anon", req.method, req.path, header);
+      .digest('hex');
+    const redisKey = this.redis.key(
+      'idem',
+      req.user?.clerkId ?? req.ip ?? 'anon',
+      req.method,
+      req.path,
+      header,
+    );
 
     let claimed: boolean;
     try {
-      const processing: Stored = { state: "processing", fingerprint };
+      const processing: Stored = { state: 'processing', fingerprint };
       claimed =
-        (await this.redis.client.set(redisKey, JSON.stringify(processing), "EX", IN_PROGRESS_TTL_SECONDS, "NX")) === "OK";
+        (await this.redis.client.set(
+          redisKey,
+          JSON.stringify(processing),
+          'EX',
+          IN_PROGRESS_TTL_SECONDS,
+          'NX',
+        )) === 'OK';
     } catch (err) {
-      this.logger.warn(`Idempotency store unavailable, continuing without it: ${(err as Error).message}`);
+      this.logger.warn(
+        `Idempotency store unavailable, continuing without it: ${(err as Error).message}`,
+      );
       return next.handle();
     }
 
@@ -50,19 +83,29 @@ export class IdempotencyInterceptor implements NestInterceptor {
       const stored = await this.read(redisKey);
       if (stored) {
         if (stored.fingerprint !== fingerprint) {
-          throw new ConflictError("This Idempotency-Key was already used with a different request");
+          throw new ConflictError(
+            'This Idempotency-Key was already used with a different request',
+          );
         }
-        if (stored.state === "processing") {
-          throw new ConflictError("This request is still being processed. Retry in a few seconds.");
+        if (stored.state === 'processing') {
+          throw new ConflictError(
+            'This request is still being processed. Retry in a few seconds.',
+          );
         }
-        res.setHeader("Idempotent-Replayed", "true");
+        res.setHeader('Idempotent-Replayed', 'true');
         return of(stored.body);
       }
     }
 
     return next.handle().pipe(
-      mergeMap((body) => from(this.complete(redisKey, fingerprint, body)).pipe(map(() => body))),
-      catchError((err) => from(this.release(redisKey)).pipe(mergeMap(() => throwError(() => err)))),
+      mergeMap((body: unknown) =>
+        from(this.complete(redisKey, fingerprint, body)).pipe(map(() => body)),
+      ),
+      catchError((err: unknown) =>
+        from(this.release(redisKey)).pipe(
+          mergeMap(() => throwError(() => err)),
+        ),
+      ),
     );
   }
 
@@ -75,12 +118,23 @@ export class IdempotencyInterceptor implements NestInterceptor {
     }
   }
 
-  private async complete(key: string, fingerprint: string, body: unknown): Promise<void> {
+  private async complete(
+    key: string,
+    fingerprint: string,
+    body: unknown,
+  ): Promise<void> {
     try {
-      const done: Stored = { state: "completed", fingerprint, body };
-      await this.redis.client.set(key, JSON.stringify(done), "EX", COMPLETED_TTL_SECONDS);
+      const done: Stored = { state: 'completed', fingerprint, body };
+      await this.redis.client.set(
+        key,
+        JSON.stringify(done),
+        'EX',
+        COMPLETED_TTL_SECONDS,
+      );
     } catch (err) {
-      this.logger.warn(`Could not store idempotent response: ${(err as Error).message}`);
+      this.logger.warn(
+        `Could not store idempotent response: ${(err as Error).message}`,
+      );
     }
   }
 
@@ -88,7 +142,9 @@ export class IdempotencyInterceptor implements NestInterceptor {
     try {
       await this.redis.client.del(key);
     } catch (err) {
-      this.logger.warn(`Could not release idempotency key: ${(err as Error).message}`);
+      this.logger.warn(
+        `Could not release idempotency key: ${(err as Error).message}`,
+      );
     }
   }
 }

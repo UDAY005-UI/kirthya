@@ -2,7 +2,15 @@ export interface SchemaLike<O> {
   readonly _output: O;
   safeParse(data: unknown):
     | { success: true; data: O }
-    | { success: false; error: { issues: ReadonlyArray<{ path: ReadonlyArray<PropertyKey>; message: string }> } };
+    | {
+        success: false;
+        error: {
+          issues: ReadonlyArray<{
+            path: ReadonlyArray<PropertyKey>;
+            message: string;
+          }>;
+        };
+      };
 }
 
 export interface ZodDtoClass<O> {

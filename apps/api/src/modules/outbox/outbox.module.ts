@@ -1,7 +1,7 @@
-import { Global, Module } from "@nestjs/common";
-import { OutboxHandlerRegistry } from "./outbox-handler.registry";
-import { OutboxProcessor } from "./outbox.processor";
-import { OutboxService } from "./outbox.service";
+import { Global, Module } from '@nestjs/common';
+import { OutboxHandlerRegistry } from './outbox-handler.registry';
+import { OutboxProcessor } from './outbox.processor';
+import { OutboxService } from './outbox.service';
 
 @Global()
 @Module({

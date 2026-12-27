@@ -1,6 +1,6 @@
-import { checkoutRequestSchema } from "@repo/shared";
-import { z } from "zod";
-import { createZodDto } from "../../common/validation/zod-dto";
+import { checkoutRequestSchema } from '@repo/shared';
+import { z } from 'zod';
+import { createZodDto } from '../../common/validation/zod-dto';
 
 export const orderListQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),

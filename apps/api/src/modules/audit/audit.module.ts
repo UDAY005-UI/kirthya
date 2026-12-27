@@ -1,7 +1,7 @@
-import { Global, Module } from "@nestjs/common";
-import { AuditAdminController } from "./audit-admin.controller";
-import { AuditAdminService } from "./audit-admin.service";
-import { AuditService } from "./audit.service";
+import { Global, Module } from '@nestjs/common';
+import { AuditAdminController } from './audit-admin.controller';
+import { AuditAdminService } from './audit-admin.service';
+import { AuditService } from './audit.service';
 
 @Global()
 @Module({

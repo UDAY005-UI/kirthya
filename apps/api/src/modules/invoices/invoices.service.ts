@@ -1,17 +1,25 @@
-import { Inject, Injectable } from "@nestjs/common";
-import { Prisma, PrismaClient, type Invoice } from "@repo/db";
-import { AppConfigService } from "../../common/config/config.module";
-import { ConflictError, NotFoundError } from "../../common/errors/domain-errors";
-import { isUniqueViolation } from "../../common/prisma/prisma-errors";
-import { buildInvoiceData, financialYear, formatInvoiceNumber, type InvoiceData } from "./gst";
-import { renderInvoicePdf } from "./invoice.pdf";
+import { Inject, Injectable } from '@nestjs/common';
+import { Prisma, PrismaClient, type Invoice } from '@repo/db';
+import { AppConfigService } from '../../common/config/config.module';
+import {
+  ConflictError,
+  NotFoundError,
+} from '../../common/errors/domain-errors';
+import { isUniqueViolation } from '../../common/prisma/prisma-errors';
+import {
+  buildInvoiceData,
+  financialYear,
+  formatInvoiceNumber,
+  type InvoiceData,
+} from './gst';
+import { renderInvoicePdf } from './invoice.pdf';
 
 export interface InvoiceFile {
   number: string;
   pdf: Buffer;
 }
 
-const NOT_INVOICEABLE = new Set(["PENDING_PAYMENT", "CANCELLED", "REFUNDED"]);
+const NOT_INVOICEABLE = new Set(['PENDING_PAYMENT', 'CANCELLED', 'REFUNDED']);
 
 type OrderForInvoice = Prisma.OrderGetPayload<{ include: { items: true } }>;
 
@@ -33,26 +41,31 @@ export class InvoicesService {
   private async get(orderId: string, userId?: string): Promise<InvoiceFile> {
     const order = await this.prisma.order.findFirst({
       where: userId ? { id: orderId, userId } : { id: orderId },
-      include: { items: { orderBy: { createdAt: "asc" } } },
+      include: { items: { orderBy: { createdAt: 'asc' } } },
     });
-    if (!order) throw new NotFoundError("Order", orderId);
+    if (!order) throw new NotFoundError('Order', orderId);
 
-    const invoice = (await this.prisma.invoice.findUnique({ where: { orderId } })) ?? (await this.issue(order));
-    return { number: invoice.number, pdf: await renderInvoicePdf(invoice.data as unknown as InvoiceData) };
+    const invoice =
+      (await this.prisma.invoice.findUnique({ where: { orderId } })) ??
+      (await this.issue(order));
+    return {
+      number: invoice.number,
+      pdf: await renderInvoicePdf(invoice.data as unknown as InvoiceData),
+    };
   }
 
   private async issue(order: OrderForInvoice): Promise<Invoice> {
     if (!order.paidAt || NOT_INVOICEABLE.has(order.status)) {
-      throw new ConflictError("An invoice is available once the order is paid");
+      throw new ConflictError('An invoice is available once the order is paid');
     }
 
     const issuedAt = order.paidAt;
     const fy = financialYear(issuedAt);
     const seller = {
-      name: this.config.getOrThrow("SELLER_NAME"),
-      address: this.config.getOrThrow("SELLER_ADDRESS"),
-      state: this.config.getOrThrow("SELLER_STATE"),
-      gstin: this.config.get("SELLER_GSTIN") ?? null,
+      name: this.config.getOrThrow('SELLER_NAME'),
+      address: this.config.getOrThrow('SELLER_ADDRESS'),
+      state: this.config.getOrThrow('SELLER_STATE'),
+      gstin: this.config.get('SELLER_GSTIN') ?? null,
     };
 
     try {
@@ -84,12 +97,20 @@ export class InvoicesService {
         });
 
         return tx.invoice.create({
-          data: { orderId: order.id, number, fy, issuedAt, data: data as unknown as Prisma.InputJsonValue },
+          data: {
+            orderId: order.id,
+            number,
+            fy,
+            issuedAt,
+            data: data as unknown as Prisma.InputJsonValue,
+          },
         });
       });
     } catch (err) {
       if (!isUniqueViolation(err)) throw err;
-      const existing = await this.prisma.invoice.findUnique({ where: { orderId: order.id } });
+      const existing = await this.prisma.invoice.findUnique({
+        where: { orderId: order.id },
+      });
       if (existing) return existing;
       throw err;
     }

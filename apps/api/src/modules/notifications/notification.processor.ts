@@ -1,16 +1,16 @@
-import { Processor, WorkerHost } from "@nestjs/bullmq";
-import { Inject, Logger } from "@nestjs/common";
-import { PrismaClient } from "@repo/db";
-import { UnrecoverableError, type Job } from "bullmq";
-import { QUEUES } from "../../common/queue/queue.module";
-import { NotificationComposer } from "./notification.composer";
+import { Processor, WorkerHost } from '@nestjs/bullmq';
+import { Inject, Logger } from '@nestjs/common';
+import { PrismaClient } from '@repo/db';
+import { UnrecoverableError, type Job } from 'bullmq';
+import { QUEUES } from '../../common/queue/queue.module';
+import { NotificationComposer } from './notification.composer';
 import {
   EMAIL_PROVIDER,
   EmailSendError,
   notificationJobKey,
   type EmailProvider,
   type NotificationJob,
-} from "./notifier.interface";
+} from './notifier.interface';
 
 const UNDELIVERABLE = /@deleted\.invalid$/i;
 
@@ -30,8 +30,11 @@ export class NotificationProcessor extends WorkerHost {
     const key = notificationJobKey(job.data);
     const where = { dedupeKey: key };
 
-    const existing = await this.prisma.notificationLog.findUnique({ where, select: { status: true } });
-    if (existing?.status === "SENT") return;
+    const existing = await this.prisma.notificationLog.findUnique({
+      where,
+      select: { status: true },
+    });
+    if (existing?.status === 'SENT') return;
 
     const mail = await this.composer.compose(job.data);
     if (!mail) {
@@ -40,19 +43,34 @@ export class NotificationProcessor extends WorkerHost {
     }
 
     if (UNDELIVERABLE.test(mail.recipient)) {
-      const error = "no deliverable email address";
+      const error = 'no deliverable email address';
       await this.prisma.notificationLog.upsert({
         where,
-        create: { dedupeKey: key, userId: mail.userId, channel: "EMAIL", template: mail.template, recipient: mail.recipient, status: "FAILED", error },
-        update: { status: "FAILED", error },
+        create: {
+          dedupeKey: key,
+          userId: mail.userId,
+          channel: 'EMAIL',
+          template: mail.template,
+          recipient: mail.recipient,
+          status: 'FAILED',
+          error,
+        },
+        update: { status: 'FAILED', error },
       });
       return;
     }
 
     await this.prisma.notificationLog.upsert({
       where,
-      create: { dedupeKey: key, userId: mail.userId, channel: "EMAIL", template: mail.template, recipient: mail.recipient, status: "PENDING" },
-      update: { recipient: mail.recipient, status: "PENDING" },
+      create: {
+        dedupeKey: key,
+        userId: mail.userId,
+        channel: 'EMAIL',
+        template: mail.template,
+        recipient: mail.recipient,
+        status: 'PENDING',
+      },
+      update: { recipient: mail.recipient, status: 'PENDING' },
     });
 
     try {
@@ -65,7 +83,13 @@ export class NotificationProcessor extends WorkerHost {
       });
       await this.prisma.notificationLog.update({
         where,
-        data: { status: "SENT", providerId: sent.id, sentAt: new Date(), attempts: { increment: 1 }, error: null },
+        data: {
+          status: 'SENT',
+          providerId: sent.id,
+          sentAt: new Date(),
+          attempts: { increment: 1 },
+          error: null,
+        },
       });
     } catch (err) {
       const message = (err as Error).message.slice(0, 500);
@@ -74,9 +98,16 @@ export class NotificationProcessor extends WorkerHost {
 
       await this.prisma.notificationLog.update({
         where,
-        data: { status: retryable && !lastAttempt ? "PENDING" : "FAILED", attempts: { increment: 1 }, error: message },
+        data: {
+          status: retryable && !lastAttempt ? 'PENDING' : 'FAILED',
+          attempts: { increment: 1 },
+          error: message,
+        },
       });
-      if (lastAttempt) this.logger.error(`Email ${key} gave up after ${job.attemptsMade + 1} attempts: ${message}`);
+      if (lastAttempt)
+        this.logger.error(
+          `Email ${key} gave up after ${job.attemptsMade + 1} attempts: ${message}`,
+        );
 
       if (!retryable) throw new UnrecoverableError(message);
       throw err;

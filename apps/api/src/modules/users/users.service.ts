@@ -1,32 +1,29 @@
+import { createClerkClient, type ClerkClient } from '@clerk/backend';
+import { ConflictException, Inject, Injectable, Logger } from '@nestjs/common';
+import { Prisma, PrismaClient, Role, type User } from '@repo/db';
+import { AppConfigService } from '../../common/config/config.module';
+import { NotFoundError } from '../../common/errors/domain-errors';
+import type {
+  ClerkUserSnapshot,
+  ClerkWebhookUser,
+} from './clerk-webhook.types';
 
-import { createClerkClient, type ClerkClient } from "@clerk/backend";
-import {
-  ConflictException,
-  Inject,
-  Injectable,
-  Logger,
-} from "@nestjs/common";
-import { Prisma, PrismaClient, Role, type User } from "@repo/db";
-import { AppConfigService } from "../../common/config/config.module";
-import { NotFoundError } from "../../common/errors/domain-errors";
-import type { ClerkUserSnapshot, ClerkWebhookUser } from "./clerk-webhook.types";
-
-function toRole(raw: unknown): "ADMIN" | "CUSTOMER" {
-  return typeof raw === "string" && raw.toLowerCase() === "admin"
-    ? "ADMIN"
-    : "CUSTOMER";
+function toRole(raw: unknown): 'ADMIN' | 'CUSTOMER' {
+  return typeof raw === 'string' && raw.toLowerCase() === 'admin'
+    ? 'ADMIN'
+    : 'CUSTOMER';
 }
 
 function joinName(
   first: string | null | undefined,
   last: string | null | undefined,
 ): string | null {
-  const name = [first, last].filter(Boolean).join(" ").trim();
+  const name = [first, last].filter(Boolean).join(' ').trim();
   return name || null;
 }
 
 export const toTenDigitPhone = (phone: string): string =>
-  phone.replace(/^\+91/, "");
+  phone.replace(/^\+91/, '');
 
 export function snapshotFromWebhook(u: ClerkWebhookUser): ClerkUserSnapshot {
   const email =
@@ -62,7 +59,7 @@ export class UsersService {
     @Inject(PrismaClient) private readonly prisma: PrismaClient,
     config: AppConfigService,
   ) {
-    const secretKey = config.get("CLERK_SECRET_KEY");
+    const secretKey = config.get('CLERK_SECRET_KEY');
     this.clerk = secretKey ? createClerkClient({ secretKey }) : null;
   }
 
@@ -83,7 +80,7 @@ export class UsersService {
       return null;
     }
 
-    const role = snap.role === "ADMIN" ? Role.ADMIN : Role.CUSTOMER;
+    const role = snap.role === 'ADMIN' ? Role.ADMIN : Role.CUSTOMER;
 
     return this.prisma.user.upsert({
       where: { clerkId: snap.clerkId },
@@ -97,9 +94,7 @@ export class UsersService {
       update: {
         email: snap.email,
         role,
-        ...(existing && !existing.name && snap.name
-          ? { name: snap.name }
-          : {}),
+        ...(existing && !existing.name && snap.name ? { name: snap.name } : {}),
       },
     });
   }
@@ -126,10 +121,10 @@ export class UsersService {
     } catch (error) {
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === "P2002"
+        error.code === 'P2002'
       ) {
         throw new ConflictException(
-          "This phone number is already associated with another account.",
+          'This phone number is already associated with another account.',
         );
       }
 
@@ -165,7 +160,7 @@ export class UsersService {
     if (found) return found;
 
     if (!this.clerk) {
-      throw new NotFoundError("User", clerkId);
+      throw new NotFoundError('User', clerkId);
     }
 
     const u = await this.clerk.users.getUser(clerkId);
@@ -183,15 +178,13 @@ export class UsersService {
           u.phoneNumbers[0]
         )?.phoneNumber ?? null,
       name: joinName(u.firstName, u.lastName),
-      role: toRole(
-        (u.publicMetadata as { role?: unknown } | undefined)?.role,
-      ),
+      role: toRole((u.publicMetadata as { role?: unknown } | undefined)?.role),
     };
 
     const created = await this.upsertFromClerk(snap);
 
     if (!created) {
-      throw new NotFoundError("User", clerkId);
+      throw new NotFoundError('User', clerkId);
     }
 
     return created;

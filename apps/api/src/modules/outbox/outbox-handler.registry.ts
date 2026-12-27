@@ -1,5 +1,5 @@
-import { Injectable } from "@nestjs/common";
-import type { OutboxHandler } from "./outbox.types";
+import { Injectable } from '@nestjs/common';
+import type { OutboxHandler } from './outbox.types';
 
 @Injectable()
 export class OutboxHandlerRegistry {

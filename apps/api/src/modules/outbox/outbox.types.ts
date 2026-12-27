@@ -2,7 +2,7 @@ export interface OrderPaidPayload {
   orderId: string;
   orderNumber: string;
   paymentId: string;
-  source: "verify" | "webhook" | "reconciliation";
+  source: 'verify' | 'webhook' | 'reconciliation';
 }
 
 export interface ShipmentCreatedPayload {
@@ -28,13 +28,11 @@ export interface OrderCancelledPayload {
   byAdmin: boolean;
 }
 
-
-
 export interface OutboxEventMap {
-  "order.paid": OrderPaidPayload;
-  "shipment.created": ShipmentCreatedPayload;
-  "shipment.updated": ShipmentUpdatedPayload;
-  "order.cancelled": OrderCancelledPayload;
+  'order.paid': OrderPaidPayload;
+  'shipment.created': ShipmentCreatedPayload;
+  'shipment.updated': ShipmentUpdatedPayload;
+  'order.cancelled': OrderCancelledPayload;
 }
 
 export type OutboxEventType = keyof OutboxEventMap;
